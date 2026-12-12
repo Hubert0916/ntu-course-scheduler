@@ -91,30 +91,89 @@
     letter-spacing: 0.3px;
     box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
   }
-  .term-tabs {
+  .term-dropdown {
+    position: relative;
+  }
+  .term-toggle {
     display: inline-flex;
-    background: var(--bg);
-    padding: 3px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
     border-radius: 10px;
     border: 1px solid var(--border);
-    gap: 2px;
-  }
-  .term-tab {
-    border: none;
-    background: transparent;
-    padding: 5px 12px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .term-tab.active {
     background: var(--surface);
     color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
     box-shadow: var(--shadow-sm);
+    transition: all 0.15s;
   }
+  .term-toggle:hover {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+  .term-toggle[aria-expanded="true"] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .term-caret {
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: transform 0.15s;
+  }
+  .term-toggle[aria-expanded="true"] .term-caret {
+    transform: rotate(180deg);
+  }
+  .term-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 190px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 60;
+  }
+  .term-menu.open { display: flex; }
+  .term-option {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 7px 10px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.12s;
+  }
+  .term-option:hover { background: var(--surface-subtle); }
+  .term-option.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .term-opt-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .term-option.active .term-opt-meta { color: var(--accent); }
   .brand h1 {
     margin: 0;
     font-size: 16px;
@@ -795,9 +854,12 @@
     </div>
   </div>
 
-  <div class="term-tabs" role="tablist" aria-label="學期選擇">
-    <button class="term-tab" data-term="115-1">115-1</button>
-    <button class="term-tab active" data-term="115-2">115-2</button>
+  <div class="term-dropdown" id="termDropdown">
+    <button class="term-toggle" id="termToggleBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+      <span>📅 <span id="termCurrentLabel">115-2</span> 學期</span>
+      <span class="term-caret">▾</span>
+    </button>
+    <div class="term-menu" id="termMenu" role="listbox" aria-label="學期切換清單"></div>
   </div>
 
   <div class="topbar-right">
@@ -929,12 +991,18 @@ const PERIODS = [
 
 const DAY_NAMES = ["", "週一", "週二", "週三", "週四", "週五"];
 const COURSES_BY_TERM = __COURSES_DATA__;
+const AVAILABLE_TERMS = Object.keys(COURSES_BY_TERM).sort((a, b) => {
+  const [ay, as] = a.split("-").map(Number);
+  const [by, bs] = b.split("-").map(Number);
+  return (by - ay) || (bs - as);
+});
+const DEFAULT_TERM = AVAILABLE_TERMS[0] || "115-2";
 const UPDATED_AT = "__UPDATED_AT__";
 const STORAGE_KEY = "ntu_1152_scheduler_v1";
 
 const state = {
-  term: "115-2",
-  selectedByTerm: { "115-1": [], "115-2": [] },
+  term: DEFAULT_TERM,
+  selectedByTerm: Object.fromEntries(AVAILABLE_TERMS.map(t => [t, []])),
   group: "ALL",
   prefix: "ALL",
   dayFilter: null,
@@ -952,12 +1020,12 @@ function loadState() {
     const saved = JSON.parse(raw);
     if (saved.term && COURSES_BY_TERM[saved.term]) state.term = saved.term;
     if (saved.selectedByTerm) {
-      state.selectedByTerm = { "115-1": [], "115-2": [], ...saved.selectedByTerm };
+      state.selectedByTerm = { ...state.selectedByTerm, ...saved.selectedByTerm };
     } else if (Array.isArray(saved.selected)) {
-      state.selectedByTerm["115-2"] = saved.selected;
+      state.selectedByTerm[DEFAULT_TERM] = saved.selected;
     } else if (saved.plans) {
       const active = (saved.plan && saved.plans[saved.plan]) ? saved.plans[saved.plan] : saved.plans.A;
-      if (Array.isArray(active)) state.selectedByTerm["115-2"] = active;
+      if (Array.isArray(active)) state.selectedByTerm[DEFAULT_TERM] = active;
     }
   } catch (e) { console.warn("Failed to load state", e); }
 }
@@ -1348,11 +1416,20 @@ function renderSummaryAndStats() {
   });
 }
 
+function setTermMenuOpen(open) {
+  const btn = document.getElementById("termToggleBtn");
+  const menu = document.getElementById("termMenu");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  menu.classList.toggle("open", open);
+}
+
 function updateTermUI() {
   const base = termBaseCourses();
   const upd = UPDATED_AT ? `・更新 ${UPDATED_AT}` : "";
   document.getElementById("brandSubtitle").textContent =
     `資料學程・電機・資訊・數學（${state.term} 共 ${base.length} 門課${upd}）`;
+  document.getElementById("termCurrentLabel").textContent = state.term;
+
   const counts = { ALL: base.length, "資料學程": 0, "電機學群": 0, "資訊學群": 0, "數學系及應數所": 0 };
   for (const c of base) {
     if (counts[c.group] !== undefined) counts[c.group]++;
@@ -1362,8 +1439,30 @@ function updateTermUI() {
     const g = chip.dataset.group;
     chip.textContent = `${labels[g]} (${counts[g] ?? 0})`;
   });
-  document.querySelectorAll(".term-tab").forEach(tab => {
-    tab.classList.toggle("active", tab.dataset.term === state.term);
+
+  const menu = document.getElementById("termMenu");
+  menu.innerHTML = AVAILABLE_TERMS.map(t => {
+    const n = (COURSES_BY_TERM[t] || []).length;
+    const isAct = t === state.term;
+    return `
+      <button type="button" class="term-option ${isAct ? "active" : ""}" role="option" aria-selected="${isAct}" data-term="${escHtml(t)}">
+        <span>${escHtml(t)} 學期</span>
+        <span class="term-opt-meta">${n} 門${isAct ? " ✓" : ""}</span>
+      </button>`;
+  }).join("");
+
+  menu.querySelectorAll(".term-option").forEach(opt => {
+    opt.addEventListener("click", () => {
+      const next = opt.dataset.term;
+      setTermMenuOpen(false);
+      if (state.term === next) return;
+      state.term = next;
+      state.slotFilter = null;
+      state.hoverCourseId = null;
+      saveState();
+      renderAll();
+      showToast(`已切換至 ${state.term} 學期`);
+    });
   });
 }
 
@@ -1375,16 +1474,18 @@ function renderAll() {
 }
 
 // Wire controls
-document.querySelectorAll(".term-tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    if (state.term === tab.dataset.term) return;
-    state.term = tab.dataset.term;
-    state.slotFilter = null;
-    state.hoverCourseId = null;
-    saveState();
-    renderAll();
-    showToast(`已切換至 ${state.term} 學期`);
-  });
+document.getElementById("termToggleBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isOpen = document.getElementById("termMenu").classList.contains("open");
+  setTermMenuOpen(!isOpen);
+});
+document.addEventListener("click", (e) => {
+  if (!document.getElementById("termDropdown").contains(e.target)) {
+    setTermMenuOpen(false);
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setTermMenuOpen(false);
 });
 
 document.querySelectorAll("#groupChips .chip").forEach(chip => {

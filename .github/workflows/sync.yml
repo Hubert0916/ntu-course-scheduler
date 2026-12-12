@@ -37,7 +37,7 @@ jobs:
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add courses_1151.json courses_1152.json index.html
+          git add courses_*.json index.html
           git commit -m "chore: update NTU courses (${DATE_TW})"
           git push
 
