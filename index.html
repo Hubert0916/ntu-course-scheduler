@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NTU 排課助手</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-subtle: #f9fafb;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #111827;
+    --text-muted: #6b7280;
+    --text-light: #9ca3af;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --row-h: 52px;
+
+    /* Group colors */
+    --g-data-bg: #f3efff;
+    --g-data-border: #7c3aed;
+    --g-data-text: #4c1d95;
+
+    --g-ee-bg: #eef5ff;
+    --g-ee-border: #2563eb;
+    --g-ee-text: #1e3a8a;
+
+    --g-cs-bg: #ecfdf5;
+    --g-cs-border: #059669;
+    --g-cs-text: #065f46;
+
+    --g-math-bg: #fffbeb;
+    --g-math-border: #d97706;
+    --g-math-text: #78350f;
+
+    --g-custom-bg: #f1f5f9;
+    --g-custom-border: #475569;
+    --g-custom-text: #1e293b;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+  .term-tabs {
+    display: inline-flex;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .term-tab {
+    border: none;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .term-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .stats-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .stats-pill strong { color: var(--text); font-weight: 700; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+  .btn.primary {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+  .btn.primary:hover { background: #1f2937; }
+  .btn.danger-ghost { color: var(--danger); }
+  .btn.danger-ghost:hover { background: var(--danger-soft); border-color: #fecaca; }
+  .btn.active-toggle {
+    background: var(--accent-soft);
+    border-color: #93c5fd;
+    color: var(--accent);
+  }
+
+  /* Main split workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 410px;
+    gap: 16px;
+    padding: 16px 20px 24px;
+    max-width: 1680px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* Left: Timetable Card */
+  .timetable-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .timetable-toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface-subtle);
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .timetable-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .grid-scroll {
+    overflow-x: auto;
+  }
+  .timetable {
+    min-width: 680px;
+    position: relative;
+  }
+  .tt-header {
+    display: grid;
+    grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+    background: #fcfcfd;
+  }
+  .tt-header-cell {
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+  }
+  .tt-header-cell:last-child { border-right: none; }
+  .tt-header-cell.time-col {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .tt-body {
+    display: grid;
+    grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+    position: relative;
+  }
+  .time-column {
+    border-right: 1px solid var(--border);
+    background: #fcfcfd;
+  }
+  .time-slot-label {
+    height: var(--row-h);
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    line-height: 1.25;
+  }
+  .time-slot-label.lunch-sep {
+    border-top: 1px dashed #cbd5e1;
+  }
+  .time-slot-label.evening-row {
+    background: #f8fafc;
+  }
+  .p-code {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .p-clock {
+    font-size: 10.5px;
+    color: var(--text-light);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .day-column {
+    position: relative;
+    border-right: 1px solid var(--border);
+  }
+  .day-column:last-child { border-right: none; }
+
+  .grid-cell {
+    height: var(--row-h);
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
+  }
+  .grid-cell.lunch-sep { border-top: 1px dashed #e2e8f0; }
+  .grid-cell.evening-row { background: #fafbfc; }
+  .grid-cell:hover { background: #f0f7ff; }
+  .grid-cell:hover::after {
+    content: "點此找課";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: #93c5fd;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .grid-cell.slot-selected {
+    background: #dbeafe !important;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    z-index: 2;
+  }
+
+  /* Course blocks placed absolutely inside each day-column */
+  .course-block {
+    position: absolute;
+    border-radius: 8px;
+    padding: 5px 7px;
+    border-left: 3.5px solid var(--g-ee-border);
+    background: var(--g-ee-bg);
+    color: var(--g-ee-text);
+    overflow: hidden;
+    z-index: 5;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: transform 0.12s, box-shadow 0.12s;
+    cursor: pointer;
+    user-select: none;
+  }
+  .course-block:hover {
+    z-index: 12;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  }
+  .course-block.g-data { background: var(--g-data-bg); border-left-color: var(--g-data-border); color: var(--g-data-text); }
+  .course-block.g-ee { background: var(--g-ee-bg); border-left-color: var(--g-ee-border); color: var(--g-ee-text); }
+  .course-block.g-cs { background: var(--g-cs-bg); border-left-color: var(--g-cs-border); color: var(--g-cs-text); }
+  .course-block.g-math { background: var(--g-math-bg); border-left-color: var(--g-math-border); color: var(--g-math-text); }
+  .course-block.g-custom { background: var(--g-custom-bg); border-left-color: var(--g-custom-border); color: var(--g-custom-text); }
+  .course-block.conflict {
+    box-shadow: 0 0 0 1.5px var(--danger), 0 2px 6px rgba(220, 38, 38, 0.18);
+  }
+
+  .cb-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .cb-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cb-remove {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.65);
+    color: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transition: opacity 0.12s, background 0.12s;
+  }
+  .course-block:hover .cb-remove { opacity: 1; }
+  .cb-remove:hover { background: #fff; color: var(--danger); }
+
+  .cb-meta {
+    font-size: 11px;
+    opacity: 0.85;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cb-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    opacity: 0.72;
+  }
+  .cb-conflict-tag {
+    display: inline-block;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    width: fit-content;
+    margin-top: 1px;
+  }
+
+  /* Hover preview ghost */
+  .preview-block {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border-radius: 8px;
+    border: 2px dashed var(--accent);
+    background: rgba(37, 99, 235, 0.12);
+    color: #1e40af;
+    padding: 5px 7px;
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: fadeIn 0.1s ease-out;
+  }
+  .preview-block.conflict {
+    border-color: var(--danger);
+    background: rgba(220, 38, 38, 0.15);
+    color: #991b1b;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Right Panel: Explorer */
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 96px);
+    position: sticky;
+    top: 72px;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background: var(--surface);
+  }
+  .search-wrap {
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 30px 8px 32px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13.5px;
+    outline: none;
+    background: var(--surface-subtle);
+    transition: all 0.15s;
+  }
+  .search-input:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--text-light);
+    cursor: pointer;
+    font-size: 14px;
+    display: none;
+  }
+  .search-clear.show { display: block; }
+
+  .pill-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip:hover { border-color: var(--border-strong); color: var(--text); }
+  .chip.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .select-sm {
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+  .day-mini-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .day-mini {
+    border: none;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    padding: 4px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .day-mini:last-child { border-right: none; }
+  .day-mini.active { background: var(--accent); color: #fff; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+  }
+  .check-label input { accent-color: var(--accent); cursor: pointer; }
+
+  .slot-filter-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .slot-filter-banner.show { display: flex; }
+  .slot-filter-banner button {
+    border: none;
+    background: transparent;
+    color: #1d4ed8;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .course-list {
+    overflow-y: auto;
+    padding: 10px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .course-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: all 0.12s;
+  }
+  .course-item:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  }
+  .course-item.selected {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .course-item.has-conflict {
+    border-color: #fecaca;
+    background: #fffafa;
+  }
+  .ci-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ci-title-wrap { min-width: 0; }
+  .ci-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .ci-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.g-data { background: var(--g-data-bg); color: var(--g-data-text); }
+  .tag.g-ee { background: var(--g-ee-bg); color: var(--g-ee-text); }
+  .tag.g-cs { background: var(--g-cs-bg); color: var(--g-cs-text); }
+  .tag.g-math { background: var(--g-math-bg); color: var(--g-math-text); }
+  .tag.g-custom { background: var(--g-custom-bg); color: var(--g-custom-text); }
+  .tag.conflict-tag { background: var(--danger-soft); color: var(--danger); }
+
+  .ci-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text-muted);
+  }
+  .ci-details {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .add-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .add-btn:hover { background: var(--text); color: #fff; border-color: var(--text); }
+  .add-btn.added {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .add-btn.added:hover { background: #dc2626; border-color: #dc2626; }
+  .add-btn.conflict-add {
+    border-color: #fca5a5;
+    color: var(--danger);
+  }
+  .add-btn.conflict-add:hover { background: var(--danger); color: #fff; }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* Selected summary drawer below timetable */
+  .selected-summary {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .selected-summary h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .selected-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .selected-table th, .selected-table td {
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .selected-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 12px;
+    background: var(--surface-subtle);
+  }
+  .selected-table tr:last-child td { border-bottom: none; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    display: none;
+    place-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 440px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; }
+  .form-grid { display: flex; flex-direction: column; gap: 10px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .modal-actions {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 1120px) {
+    .workspace { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: 540px; }
+  }
+
+  /* Print */
+  @media print {
+    header.topbar, .sidebar, .timetable-toolbar, .cb-remove, .no-print { display: none !important; }
+    body { background: #fff; }
+    .workspace { display: block; padding: 0; }
+    .timetable-card, .selected-summary { box-shadow: none; border: 1px solid #cbd5e1; }
+    .course-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">NTU</div>
+    <div>
+      <h1>NTU 排課助手</h1>
+      <p id="brandSubtitle">資料學程・電機・資訊・數學（115-2 共 209 門課）</p>
+    </div>
+  </div>
+
+  <div class="term-tabs" role="tablist" aria-label="學期選擇">
+    <button class="term-tab" data-term="115-1">115-1</button>
+    <button class="term-tab active" data-term="115-2">115-2</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="stats-pill">
+      <span>已選 <strong id="statCourses">0</strong> 門</span>
+    </div>
+    <button class="btn" id="btnAddCustom">＋ 自訂時段</button>
+    <button class="btn" id="btnPrint">🖨 列印</button>
+    <button class="btn danger-ghost" id="btnClear">清空</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <div>
+    <section class="timetable-card">
+      <div class="timetable-toolbar">
+        <div class="legend">
+          <span class="legend-item"><i class="dot" style="background:var(--g-data-border)"></i>資料學程</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-ee-border)"></i>電機學群</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-cs-border)"></i>資訊學群</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-math-border)"></i>數學系及應數所</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-custom-border)"></i>自訂</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="timetable-hint">💡 點空格找該時段課程・滑鼠移至課程可預覽</span>
+        </div>
+      </div>
+
+      <div class="grid-scroll">
+        <div class="timetable">
+          <div class="tt-header">
+            <div class="tt-header-cell time-col">節次</div>
+            <div class="tt-header-cell">週一</div>
+            <div class="tt-header-cell">週二</div>
+            <div class="tt-header-cell">週三</div>
+            <div class="tt-header-cell">週四</div>
+            <div class="tt-header-cell">週五</div>
+          </div>
+          <div class="tt-body" id="timetableBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="selected-summary">
+      <h2>
+        <span>已選課程明細</span>
+        <span style="font-size:12px;color:var(--text-muted);font-weight:500;" class="no-print">自動儲存於本機瀏覽器</span>
+      </h2>
+      <div id="selectedTableWrap"></div>
+    </section>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="搜尋課名、課號、授課老師、教室..." autocomplete="off" />
+        <button id="btnClearSearch" class="search-clear" title="清除搜尋">✕</button>
+      </div>
+
+      <div class="pill-row" id="groupChips">
+        <button class="chip active" data-group="ALL">全部 (209)</button>
+        <button class="chip" data-group="資料學程">資料 (4)</button>
+        <button class="chip" data-group="電機學群">電機 (131)</button>
+        <button class="chip" data-group="資訊學群">資訊 (52)</button>
+        <button class="chip" data-group="數學系及應數所">數學 (22)</button>
+      </div>
+
+      <div class="filter-controls">
+        <select id="prefixSelect" class="select-sm" title="識別碼前綴">
+          <option value="ALL">所有識別碼前綴</option>
+          <option value="946">946 資料學程</option>
+          <option value="901">901 電機系</option>
+          <option value="921">921 電機所</option>
+          <option value="941">941 光電所 (OE)</option>
+          <option value="942">942 電信所 (CommE)</option>
+          <option value="943">943 電子所 (EEE)</option>
+          <option value="945">945 生醫電資 (BEBI)</option>
+          <option value="902">902 資工系</option>
+          <option value="922">922 資工所</option>
+          <option value="944">944 網媒所 (NM)</option>
+          <option value="221">221 數學所 (MATH)</option>
+        </select>
+
+        <div class="day-mini-group" id="dayButtons" title="依星期篩選">
+          <button class="day-mini" data-day="1">一</button>
+          <button class="day-mini" data-day="2">二</button>
+          <button class="day-mini" data-day="3">三</button>
+          <button class="day-mini" data-day="4">四</button>
+          <button class="day-mini" data-day="5">五</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div style="display:flex;gap:12px;">
+          <label class="check-label"><input type="checkbox" id="chkHideConflict" /> 隱藏衝堂</label>
+          <label class="check-label"><input type="checkbox" id="chkOnlySelected" /> 僅看已選</label>
+        </div>
+        <span id="matchCount">顯示 209 門</span>
+      </div>
+
+      <div class="slot-filter-banner" id="slotBanner">
+        <span id="slotBannerText"></span>
+        <button id="btnClearSlot">清除 ✕</button>
+      </div>
+    </div>
+
+    <div class="course-list" id="courseList"></div>
+  </aside>
+</main>
+
+<!-- Custom Event Modal -->
+<div class="modal-backdrop" id="customModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>新增自訂課程 / 活動</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label>名稱 *</label>
+        <input type="text" id="custName" placeholder="例如：Lab Meeting、通識課、英文" />
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr;">
+        <div class="field">
+          <label>課號／備註</label>
+          <input type="text" id="custCode" placeholder="選填" />
+        </div>
+        <div class="field">
+          <label>老師／地點</label>
+          <input type="text" id="custRoom" placeholder="例如：德田 204" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>星期</label>
+          <select id="custDay">
+            <option value="1">週一</option>
+            <option value="2">週二</option>
+            <option value="3">週三</option>
+            <option value="4">週四</option>
+            <option value="5">週五</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>開始節次</label>
+          <select id="custStart"></select>
+        </div>
+        <div class="field">
+          <label>結束節次</label>
+          <select id="custEnd"></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btnCancelCustom">取消</button>
+      <button class="btn primary" id="btnSaveCustom">加入課表</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PERIODS = [
+  { key: "1", label: "第 1 節", start: "08:10", end: "09:00", evening: false },
+  { key: "2", label: "第 2 節", start: "09:10", end: "10:00", evening: false },
+  { key: "3", label: "第 3 節", start: "10:20", end: "11:10", evening: false },
+  { key: "4", label: "第 4 節", start: "11:20", end: "12:10", evening: false },
+  { key: "5", label: "第 5 節", start: "12:20", end: "13:10", evening: false, lunch: true },
+  { key: "6", label: "第 6 節", start: "13:20", end: "14:10", evening: false },
+  { key: "7", label: "第 7 節", start: "14:20", end: "15:10", evening: false },
+  { key: "8", label: "第 8 節", start: "15:30", end: "16:20", evening: false },
+  { key: "9", label: "第 9 節", start: "16:30", end: "17:20", evening: false },
+  { key: "X", label: "第 10 節", start: "17:30", end: "18:20", evening: false },
+  { key: "A", label: "A 節", start: "18:25", end: "19:15", evening: true },
+  { key: "B", label: "B 節", start: "19:20", end: "20:10", evening: true },
+  { key: "C", label: "C 節", start: "20:15", end: "21:05", evening: true },
+  { key: "D", label: "D 節", start: "21:10", end: "22:00", evening: true },
+];
+
+const DAY_NAMES = ["", "週一", "週二", "週三", "週四", "週五"];
+const COURSES_BY_TERM = {"115-1": [{"id": "946 U0040", "code": "946 U0040", "cls": "", "prefix": "946", "group": "資料學程", "name": "資料科學之統計基礎(一)", "teacher": "黃名鉞", "time": "(四) 13:20–16:20", "room": "新202", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "946 U0060_01", "code": "946 U0060", "cls": "01", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(二) 10:20–13:10", "room": "新302", "days": [2], "slots": [[2, 2], [2, 3], [2, 4]], "blocks": [{"day": 2, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "946 U0060_02", "code": "946 U0060", "cls": "02", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(二) 13:20–16:20", "room": "新403", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "946 U0060_03", "code": "946 U0060", "cls": "03", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(三) 13:20–16:20", "room": "新302", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "946 U0080", "code": "946 U0080", "cls": "", "prefix": "946", "group": "資料學程", "name": "數據分析與流形學習", "teacher": "林澤佑", "time": "(三) 10:20–13:10", "room": "新501", "days": [3], "slots": [[3, 2], [3, 3], [3, 4]], "blocks": [{"day": 3, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "946 U0090", "code": "946 U0090", "cls": "", "prefix": "946", "group": "資料學程", "name": "資料科學計算", "teacher": "潘建興", "time": "(三) 13:20–16:20", "room": "新405", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 10030_01", "code": "901 10030", "cls": "01", "prefix": "901", "group": "電機學群", "name": "工程數學-線性代數", "teacher": "楊東霖", "time": "(五) 9:10–12:10", "room": "電二106", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 10030_02", "code": "901 10030", "cls": "02", "prefix": "901", "group": "電機學群", "name": "工程數學-線性代數", "teacher": "蘇柏青", "time": "(五) 9:10–12:10", "room": "明達205", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 10030_03", "code": "901 10030", "cls": "03", "prefix": "901", "group": "電機學群", "name": "工程數學-線性代數", "teacher": "鄭皓中", "time": "(五) 9:10–12:10", "room": "電二143", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 10030_05", "code": "901 10030", "cls": "05", "prefix": "901", "group": "電機學群", "name": "工程數學-線性代數", "teacher": "馮世邁", "time": "(五) 9:10–12:10", "room": "博理103", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 10040", "code": "901 10040", "cls": "", "prefix": "901", "group": "電機學群", "name": "工程數學-複變", "teacher": "王新博", "time": "(五) 10:20–12:10", "room": "電二146", "days": [5], "slots": [[5, 2], [5, 3]], "blocks": [{"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 10210_02", "code": "901 10210", "cls": "02", "prefix": "901", "group": "電機學群", "name": "計算機程式", "teacher": "于天立", "time": "(三) 15:30–18:20", "room": "明達205", "days": [3], "slots": [[3, 7], [3, 8], [3, 9]], "blocks": [{"day": 3, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "901 10210_03", "code": "901 10210", "cls": "03", "prefix": "901", "group": "電機學群", "name": "計算機程式", "teacher": "林宗男", "time": "(三) 15:30–18:20", "room": "博理113", "days": [3], "slots": [[3, 7], [3, 8], [3, 9]], "blocks": [{"day": 3, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "901 10210_04", "code": "901 10210", "cls": "04", "prefix": "901", "group": "電機學群", "name": "計算機程式", "teacher": "黃寶儀", "time": "(三) 15:30–18:20", "room": "電二144", "days": [3], "slots": [[3, 7], [3, 8], [3, 9]], "blocks": [{"day": 3, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "901 20130_01", "code": "901 20130", "cls": "01", "prefix": "901", "group": "電機學群", "name": "工程數學-微分方程(一)", "teacher": "林清富", "time": "(三) 10:20–12:10", "room": "博理112", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20130_02", "code": "901 20130", "cls": "02", "prefix": "901", "group": "電機學群", "name": "工程數學-微分方程(一)", "teacher": "黃天偉", "time": "(三) 10:20–12:10", "room": "電二106", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20130_03", "code": "901 20130", "cls": "03", "prefix": "901", "group": "電機學群", "name": "工程數學-微分方程(一)", "teacher": "黃定洧", "time": "(三) 10:20–12:10", "room": "電二144", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20130_04", "code": "901 20130", "cls": "04", "prefix": "901", "group": "電機學群", "name": "工程數學-微分方程(一)", "teacher": "丁建均", "time": "(三) 10:20–12:10", "room": "明達205", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20130_05", "code": "901 20130", "cls": "05", "prefix": "901", "group": "電機學群", "name": "工程數學-微分方程(一)", "teacher": "王新博", "time": "(三) 10:20–12:10", "room": "博理103", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20140_01", "code": "901 20140", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電子學（一）", "teacher": "吳肇欣", "time": "(四) 14:20–16:20、(五) 14:20–16:20", "room": "明達205", "days": [4, 5], "slots": [[4, 6], [4, 7], [5, 6], [5, 7]], "blocks": [{"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}, {"day": 5, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "901 20140_02", "code": "901 20140", "cls": "02", "prefix": "901", "group": "電機學群", "name": "電子學（一）", "teacher": "林宗賢", "time": "(四) 14:20–16:20、(五) 14:20–16:20", "room": "電二106", "days": [4, 5], "slots": [[4, 6], [4, 7], [5, 6], [5, 7]], "blocks": [{"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}, {"day": 5, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "901 20140_03", "code": "901 20140", "cls": "03", "prefix": "901", "group": "電機學群", "name": "電子學（一）", "teacher": "呂良鴻", "time": "(四) 14:20–16:20、(五) 14:20–16:20", "room": "電二143", "days": [4, 5], "slots": [[4, 6], [4, 7], [5, 6], [5, 7]], "blocks": [{"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}, {"day": 5, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "901 20140_04", "code": "901 20140", "cls": "04", "prefix": "901", "group": "電機學群", "name": "電子學（一）", "teacher": "林致廷", "time": "(四) 14:20–16:20、(五) 14:20–16:20", "room": "電二146", "days": [4, 5], "slots": [[4, 6], [4, 7], [5, 6], [5, 7]], "blocks": [{"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}, {"day": 5, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "901 20140_05", "code": "901 20140", "cls": "05", "prefix": "901", "group": "電機學群", "name": "電子學（一）", "teacher": "張子璿", "time": "(四) 14:20–16:20", "room": "電二102", "days": [4], "slots": [[4, 6], [4, 7]], "blocks": [{"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "901 21100_01", "code": "901 21100", "cls": "01", "prefix": "901", "group": "電機學群", "name": "離散數學", "teacher": "陳和麟", "time": "(四) 10:20–12:10", "room": "明達205", "days": [4], "slots": [[4, 2], [4, 3]], "blocks": [{"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 21100_02", "code": "901 21100", "cls": "02", "prefix": "901", "group": "電機學群", "name": "離散數學", "teacher": "廖崇碩", "time": "(四) 10:20–12:10", "room": "博理112", "days": [4], "slots": [[4, 2], [4, 3]], "blocks": [{"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 24120", "code": "901 24120", "cls": "", "prefix": "901", "group": "電機學群", "name": "電力電子概論", "teacher": "金藝璘", "time": "(一) 13:20–16:20", "room": "博理114", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 25110_01", "code": "901 25110", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電磁學一", "teacher": "周錫增", "time": "(一) 9:10–12:10", "room": "電二225", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25110_02", "code": "901 25110", "cls": "02", "prefix": "901", "group": "電機學群", "name": "電磁學一", "teacher": "林晃巖", "time": "(一) 9:10–12:10", "room": "電二106", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25110_03", "code": "901 25110", "cls": "03", "prefix": "901", "group": "電機學群", "name": "電磁學一", "teacher": "鄭宇翔", "time": "(一) 9:10–12:10", "room": "電二229", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25110_04", "code": "901 25110", "cls": "04", "prefix": "901", "group": "電機學群", "name": "電磁學一", "teacher": "林怡成", "time": "(一) 9:10–12:10", "room": "博理113", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25110_05", "code": "901 25110", "cls": "05", "prefix": "901", "group": "電機學群", "name": "電磁學一", "teacher": "黃奕騰", "time": "(一) 9:10–12:10", "room": "電二104", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 30170", "code": "901 30170", "cls": "", "prefix": "901", "group": "電機學群", "name": "大學部實習專題", "teacher": "莊哲明", "time": "單週 (四) 18:25–20:10", "room": "電二146", "days": [4], "slots": [[4, 10], [4, 11]], "blocks": [{"day": 4, "start": 10, "end": 11, "periods": ["A", "B"]}]}, {"id": "901 31000", "code": "901 31000", "cls": "", "prefix": "901", "group": "電機學群", "name": "通信原理", "teacher": "林士駿", "time": "(二) 14:20–17:20", "room": "電二225", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 31100", "code": "901 31100", "cls": "", "prefix": "901", "group": "電機學群", "name": "微波系統導論", "teacher": "吳宗澤", "time": "(三) 9:10–12:10", "room": "電二104", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31700", "code": "901 31700", "cls": "", "prefix": "901", "group": "電機學群", "name": "生醫工程概論", "teacher": "魏安祺", "time": "(三) 14:20–17:20", "room": "電二145", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 31800", "code": "901 31800", "cls": "", "prefix": "901", "group": "電機學群", "name": "電力工程導論", "teacher": "劉志文", "time": "(五) 15:30–18:20", "room": "電二144", "days": [5], "slots": [[5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "901 32300_01", "code": "901 32300", "cls": "01", "prefix": "901", "group": "電機學群", "name": "交換電路與邏輯設計", "teacher": "吳安宇", "time": "(四) 14:20–17:20", "room": "博理113", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 32300_02", "code": "901 32300", "cls": "02", "prefix": "901", "group": "電機學群", "name": "交換電路與邏輯設計", "teacher": "江蕙如", "time": "(四) 14:20–17:20", "room": "明達231", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 32300_03", "code": "901 32300", "cls": "03", "prefix": "901", "group": "電機學群", "name": "交換電路與邏輯設計", "teacher": "江介宏", "time": "(四) 14:20–17:20", "room": "電二229", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 32300_04", "code": "901 32300", "cls": "04", "prefix": "901", "group": "電機學群", "name": "交換電路與邏輯設計", "teacher": "盧奕璋", "time": "(四) 14:20–17:20", "room": "電二145", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 32300_05", "code": "901 32300", "cls": "05", "prefix": "901", "group": "電機學群", "name": "交換電路與邏輯設計", "teacher": "黃楚翔", "time": "(四) 14:20–17:20", "room": "電二104", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 32500", "code": "901 32500", "cls": "", "prefix": "901", "group": "電機學群", "name": "資料結構", "teacher": "吳沛遠", "time": "(一) 9:10–12:10", "room": "博理112", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 33700", "code": "901 33700", "cls": "", "prefix": "901", "group": "電機學群", "name": "電子設計自動化導論", "teacher": "江蕙如", "time": "(三) 9:10–12:10", "room": "電二146", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 37300", "code": "901 37300", "cls": "", "prefix": "901", "group": "電機學群", "name": "固態電子學", "teacher": "李峻霣", "time": "(四) 13:20–16:20", "room": "電二225", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 37500", "code": "901 37500", "cls": "", "prefix": "901", "group": "電機學群", "name": "光電導論", "teacher": "彭隆瀚", "time": "(五) 9:10–12:10", "room": "電二102", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 37500_01", "code": "901 37500", "cls": "01", "prefix": "901", "group": "電機學群", "name": "光電導論", "teacher": "王倫", "time": "(一) 14:20–17:20", "room": "電二146", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 38100", "code": "901 38100", "cls": "", "prefix": "901", "group": "電機學群", "name": "近代物理", "teacher": "吳志毅", "time": "(二) 9:10–12:10", "room": "明達231", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 38100_01", "code": "901 38100", "cls": "01", "prefix": "901", "group": "電機學群", "name": "近代物理", "teacher": "藍嘉雅", "time": "(一) 9:10–12:10", "room": "電二146", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 39000_01", "code": "901 39000", "cls": "01", "prefix": "901", "group": "電機學群", "name": "演算法", "teacher": "張耀文", "time": "(三) 14:20–17:20", "room": "博理112", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 39000_02", "code": "901 39000", "cls": "02", "prefix": "901", "group": "電機學群", "name": "演算法", "teacher": "李建模", "time": "(三) 14:20–17:20", "room": "電二143", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 39800", "code": "901 39800", "cls": "", "prefix": "901", "group": "電機學群", "name": "電工實驗(通信專題)", "teacher": "葉佳宜", "time": "(二) 10:20–12:10", "room": "明達303", "days": [2], "slots": [[2, 2], [2, 3]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 40400", "code": "901 40400", "cls": "", "prefix": "901", "group": "電機學群", "name": "電子電路設計", "teacher": "李俊興", "time": "(二) 9:10–12:10", "room": "博理113", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 40500", "code": "901 40500", "cls": "", "prefix": "901", "group": "電機學群", "name": "積體電路設計", "teacher": "闕志達", "time": "(四) 14:20–17:20", "room": "博理112", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 40600", "code": "901 40600", "cls": "", "prefix": "901", "group": "電機學群", "name": "電工實驗(嵌入式系統)", "teacher": "王勝德", "time": "(四) 14:20–17:20", "room": "明達303", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 43100", "code": "901 43100", "cls": "", "prefix": "901", "group": "電機學群", "name": "控制系統", "teacher": "連豊力", "time": "(一) 13:20–16:20", "room": "明達205", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 43200", "code": "901 43200", "cls": "", "prefix": "901", "group": "電機學群", "name": "計算機結構", "teacher": "李念澤", "time": "(一) 14:20–17:20", "room": "電二229", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 43600", "code": "901 43600", "cls": "", "prefix": "901", "group": "電機學群", "name": "生理學", "teacher": "林則彬", "time": "(五) 9:10–12:10", "room": "電二144", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 43700", "code": "901 43700", "cls": "", "prefix": "901", "group": "電機學群", "name": "奈米電子導論", "teacher": "吳肇欣", "time": "(二) 9:10–12:10", "room": "電二145", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 D0040_01", "code": "921 D0040", "cls": "01", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "陳政維", "time": "(三) 15:30–17:20", "room": "明達231", "days": [3], "slots": [[3, 7], [3, 8]], "blocks": [{"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "921 D0040_02", "code": "921 D0040", "cls": "02", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "陳景然", "time": "(三) 14:20–15:10", "room": "電二225", "days": [3], "slots": [[3, 6]], "blocks": [{"day": 3, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 D0040_03", "code": "921 D0040", "cls": "03", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "廖崇碩", "time": "(一) 14:20–15:10", "room": "明達231", "days": [1], "slots": [[1, 6]], "blocks": [{"day": 1, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 D0040_04", "code": "921 D0040", "cls": "04", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "林宗男", "time": "(一) 14:20–15:10", "room": "電二144", "days": [1], "slots": [[1, 6]], "blocks": [{"day": 1, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 M9000", "code": "921 M9000", "cls": "", "prefix": "921", "group": "電機學群", "name": "專題演講", "teacher": "陳景然", "time": "(一) 16:30–17:20", "room": "博理113", "days": [1], "slots": [[1, 8]], "blocks": [{"day": 1, "start": 8, "end": 8, "periods": ["9"]}]}, {"id": "921 U0080", "code": "921 U0080", "cls": "", "prefix": "921", "group": "電機學群", "name": "電力電子學", "teacher": "陳景然", "time": "(二) 9:10–12:10", "room": "電二229", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U0500", "code": "921 U0500", "cls": "", "prefix": "921", "group": "電機學群", "name": "微波電路專題實驗", "teacher": "蔡政翰", "time": "(一) 9:10–12:10", "room": "博理103", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U0560", "code": "921 U0560", "cls": "", "prefix": "921", "group": "電機學群", "name": "微波電路", "teacher": "鄭宇翔", "time": "(二) 9:10–12:10", "room": "電二143", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U0570", "code": "921 U0570", "cls": "", "prefix": "921", "group": "電機學群", "name": "天線", "teacher": "陳士元", "time": "(二) 9:10–12:10", "room": "博理114", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U0880", "code": "921 U0880", "cls": "", "prefix": "921", "group": "電機學群", "name": "固態物理學一", "teacher": "林浩雄", "time": "(四) 9:10–12:10", "room": "電二106", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U1170", "code": "921 U1170", "cls": "", "prefix": "921", "group": "電機學群", "name": "可適性信號處理", "teacher": "劉俊麟", "time": "(三) 9:10–12:10", "room": "明達231", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U1240", "code": "921 U1240", "cls": "", "prefix": "921", "group": "電機學群", "name": "錯誤更正碼", "teacher": "王新博", "time": "(一) 9:10–12:10", "room": "電二102", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U1890", "code": "921 U1890", "cls": "", "prefix": "921", "group": "電機學群", "name": "隨機程序及應用", "teacher": "鐘嘉德", "time": "(五) 14:20–17:20", "room": "電二145", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U1980", "code": "921 U1980", "cls": "", "prefix": "921", "group": "電機學群", "name": "電腦輔助分析與最佳化", "teacher": "陳中平", "time": "(三) 14:20–17:20", "room": "博理212", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U2310", "code": "921 U2310", "cls": "", "prefix": "921", "group": "電機學群", "name": "非線性光學", "teacher": "孫啟光", "time": "(四) 14:20–17:20", "room": "電二101", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U2530", "code": "921 U2530", "cls": "", "prefix": "921", "group": "電機學群", "name": "資料科學", "teacher": "陳銘憲", "time": "(二) 9:10–12:10", "room": "博理112", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U2620", "code": "921 U2620", "cls": "", "prefix": "921", "group": "電機學群", "name": "機器學習", "teacher": "吳沛遠", "time": "(五) 9:10–13:10", "room": "博理113", "days": [5], "slots": [[5, 1], [5, 2], [5, 3], [5, 4]], "blocks": [{"day": 5, "start": 1, "end": 4, "periods": ["2", "3", "4", "5"]}]}, {"id": "921 U2620_01", "code": "921 U2620", "cls": "01", "prefix": "921", "group": "電機學群", "name": "機器學習", "teacher": "劉子毓", "time": "(三) 9:10–13:10", "room": "電二143", "days": [3], "slots": [[3, 1], [3, 2], [3, 3], [3, 4]], "blocks": [{"day": 3, "start": 1, "end": 4, "periods": ["2", "3", "4", "5"]}]}, {"id": "921 U3060", "code": "921 U3060", "cls": "", "prefix": "921", "group": "電機學群", "name": "醫學工程導論", "teacher": "宋孔彬", "time": "(二) 9:10–12:10", "room": "明達205", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3100", "code": "921 U3100", "cls": "", "prefix": "921", "group": "電機學群", "name": "數位控制系統", "teacher": "蔡坤諭", "time": "(二) 14:20–17:20", "room": "電二141", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U3140", "code": "921 U3140", "cls": "", "prefix": "921", "group": "電機學群", "name": "工控系統之資訊安全", "teacher": "林志達", "time": "(二) 14:20–17:20", "room": "電二102", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U3390", "code": "921 U3390", "cls": "", "prefix": "921", "group": "電機學群", "name": "非線性系統分析", "teacher": "傅立成", "time": "(四) 9:10–12:10", "room": "博理103", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3430", "code": "921 U3430", "cls": "", "prefix": "921", "group": "電機學群", "name": "數位積體電路工程", "teacher": "胡璧合", "time": "(五) 9:10–12:10", "room": "博理112", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3540", "code": "921 U3540", "cls": "", "prefix": "921", "group": "電機學群", "name": "虛擬化網路與安全", "teacher": "沈上翔", "time": "(二) 9:10–12:10", "room": "電二106", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3580", "code": "921 U3580", "cls": "", "prefix": "921", "group": "電機學群", "name": "大型語言與語音模型技術", "teacher": "李宏毅", "time": "(三) 18:25–21:05", "room": "電二144", "days": [3], "slots": [[3, 10], [3, 11], [3, 12]], "blocks": [{"day": 3, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "921 U3620", "code": "921 U3620", "cls": "", "prefix": "921", "group": "電機學群", "name": "密碼學軟體工程", "teacher": "馬提雅斯勘維舍", "time": "(二) 14:20–17:20", "room": "博理103", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U6400", "code": "921 U6400", "cls": "", "prefix": "921", "group": "電機學群", "name": "量子資訊專題", "teacher": "洪士涵", "time": "(一) 9:10–12:10", "room": "電二145", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U7060", "code": "921 U7060", "cls": "", "prefix": "921", "group": "電機學群", "name": "類比積體電路", "teacher": "李致毅", "time": "(一) 9:10–12:10", "room": "明達205", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U7060_01", "code": "921 U7060", "cls": "01", "prefix": "921", "group": "電機學群", "name": "類比積體電路", "teacher": "李泰成", "time": "(三) 9:10–12:10", "room": "電二225", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U7110", "code": "921 U7110", "cls": "", "prefix": "921", "group": "電機學群", "name": "半導體元件物理", "teacher": "張子璿", "time": "(一) 9:10–12:10", "room": "電二143", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U8200", "code": "921 U8200", "cls": "", "prefix": "921", "group": "電機學群", "name": "線性系統", "teacher": "陳政維", "time": "(四) 9:10–12:10", "room": "明達225", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9330", "code": "921 U9330", "cls": "", "prefix": "921", "group": "電機學群", "name": "數位訊號處理架構設計", "teacher": "簡韶逸", "time": "(五) 9:10–12:10", "room": "電二229", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9540", "code": "921 U9540", "cls": "", "prefix": "921", "group": "電機學群", "name": "簡報製作與表達", "teacher": "葉丙成", "time": "(四) 18:25–21:05、(四) 21:10–22:00", "room": "普101", "days": [4], "slots": [[4, 10], [4, 11], [4, 12], [4, 13]], "blocks": [{"day": 4, "start": 10, "end": 13, "periods": ["A", "B", "C", "D"]}]}, {"id": "941 U0090", "code": "941 U0090", "cls": "", "prefix": "941", "group": "電機學群", "name": "半導體光學", "teacher": "吳育任", "time": "(三) 9:10–12:10", "room": "明達303", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0110", "code": "941 U0110", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電子學", "teacher": "黃升龍", "time": "(四) 13:20–16:20", "room": "電二144", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "941 U0160", "code": "941 U0160", "cls": "", "prefix": "941", "group": "電機學群", "name": "雷射及非線性晶體應用", "teacher": "彭隆瀚", "time": "(三) 14:20–17:20", "room": "電二102", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0180", "code": "941 U0180", "cls": "", "prefix": "941", "group": "電機學群", "name": "液晶導論", "teacher": "蔡永傑", "time": "(四) 15:30–18:20", "room": "明達225", "days": [4], "slots": [[4, 7], [4, 8], [4, 9]], "blocks": [{"day": 4, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "941 U0220", "code": "941 U0220", "cls": "", "prefix": "941", "group": "電機學群", "name": "半導體雷射原理", "teacher": "許晉瑋", "time": "(一) 9:10–12:10", "room": "電二144", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0230", "code": "941 U0230", "cls": "", "prefix": "941", "group": "電機學群", "name": "醫療光電", "teacher": "李翔傑", "time": "(一) 9:10–12:10", "room": "電二101", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0240", "code": "941 U0240", "cls": "", "prefix": "941", "group": "電機學群", "name": "有機光電半導體與元件", "teacher": "吳忠幟", "time": "(四) 9:10–12:10", "room": "電二104", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0300", "code": "941 U0300", "cls": "", "prefix": "941", "group": "電機學群", "name": "量子物理與應用", "teacher": "林清富", "time": "(四) 9:10–12:10", "room": "電二144", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0340", "code": "941 U0340", "cls": "", "prefix": "941", "group": "電機學群", "name": "顯示技術導論", "teacher": "李君浩", "time": "(三) 14:20–17:20", "room": "明達303", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0360", "code": "941 U0360", "cls": "", "prefix": "941", "group": "電機學群", "name": "奈米光機電系統", "teacher": "蔡睿哲", "time": "(四) 9:10–12:10", "room": "電二145", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0370", "code": "941 U0370", "cls": "", "prefix": "941", "group": "電機學群", "name": "發光半導體物理", "teacher": "林建中", "time": "(五) 9:10–12:10", "room": "電二145", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0460", "code": "941 U0460", "cls": "", "prefix": "941", "group": "電機學群", "name": "矽光子學", "teacher": "黃定洧", "time": "(四) 9:10–12:10", "room": "博理113", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0480", "code": "941 U0480", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電儀測", "teacher": "林恭如", "time": "(二) 14:20–17:20", "room": "電二101", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0490", "code": "941 U0490", "cls": "", "prefix": "941", "group": "電機學群", "name": "固態照明", "teacher": "黃建璋", "time": "(二) 14:20–17:20", "room": "博理113", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0570", "code": "941 U0570", "cls": "", "prefix": "941", "group": "電機學群", "name": "光學傳播散射模擬", "teacher": "曾雪峰", "time": "(二) 9:10–12:10", "room": "博理103", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0110", "code": "942 U0110", "cls": "", "prefix": "942", "group": "電機學群", "name": "微波單晶積體電路", "teacher": "王暉", "time": "(四) 9:10–12:10", "room": "電二225", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0190", "code": "942 U0190", "cls": "", "prefix": "942", "group": "電機學群", "name": "電磁相容", "teacher": "吳宗霖", "time": "(二) 9:10–12:10", "room": "電二104", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0390", "code": "942 U0390", "cls": "", "prefix": "942", "group": "電機學群", "name": "高等無線網路", "teacher": "廖婉君", "time": "(四) 14:20–17:20", "room": "博理103", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0420", "code": "942 U0420", "cls": "", "prefix": "942", "group": "電機學群", "name": "時頻分析和小波轉換", "teacher": "丁建均", "time": "(四) 9:10–12:10", "room": "明達231", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0540", "code": "942 U0540", "cls": "", "prefix": "942", "group": "電機學群", "name": "系統構裝電源完整度", "teacher": "吳瑞北", "time": "(三) 9:10–12:10", "room": "電二229", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0610", "code": "942 U0610", "cls": "", "prefix": "942", "group": "電機學群", "name": "物聯網導論", "teacher": "賴怡吉", "time": "(四) 14:20–17:20", "room": "電二141", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0780", "code": "942 U0780", "cls": "", "prefix": "942", "group": "電機學群", "name": "人工智慧與智慧醫療", "teacher": "林澤", "time": "(三) 14:20–17:20", "room": "共103", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0800", "code": "942 U0800", "cls": "", "prefix": "942", "group": "電機學群", "name": "相控陣列雷達訊號處理", "teacher": "黃彥銘", "time": "(三) 18:25–21:05", "room": "博理113", "days": [3], "slots": [[3, 10], [3, 11], [3, 12]], "blocks": [{"day": 3, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "942 U0830", "code": "942 U0830", "cls": "", "prefix": "942", "group": "電機學群", "name": "強化學習", "teacher": "孫紹華", "time": "(四) 9:10–12:10", "room": "電二229", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0840", "code": "942 U0840", "cls": "", "prefix": "942", "group": "電機學群", "name": "深度學習於音樂分析及生成", "teacher": "楊奕軒", "time": "(二) 13:20–16:20", "room": "電二229", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "942 U0880", "code": "942 U0880", "cls": "", "prefix": "942", "group": "電機學群", "name": "人工智慧隱私的理論與實務", "teacher": "簡翌", "time": "(二) 14:20–17:20", "room": "電二106", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 M0080", "code": "943 M0080", "cls": "", "prefix": "943", "group": "電機學群", "name": "專題討論(電子設計自動化)", "teacher": "李濬屹", "time": "(一) 15:30–16:20", "room": "博理112", "days": [1], "slots": [[1, 7]], "blocks": [{"day": 1, "start": 7, "end": 7, "periods": ["8"]}]}, {"id": "943 U0110", "code": "943 U0110", "cls": "", "prefix": "943", "group": "電機學群", "name": "積體電路系統測試", "teacher": "黃俊郎", "time": "(五) 14:20–17:20", "room": "電二104", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0120", "code": "943 U0120", "cls": "", "prefix": "943", "group": "電機學群", "name": "射頻積體電路設計", "teacher": "陳怡然", "time": "(三) 9:10–12:10", "room": "電二145", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0240", "code": "943 U0240", "cls": "", "prefix": "943", "group": "電機學群", "name": "電腦輔助積體電路系統設計", "teacher": "楊家驤", "time": "(二) 14:20–17:20", "room": "明達205", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0300", "code": "943 U0300", "cls": "", "prefix": "943", "group": "電機學群", "name": "邏輯合成與驗證", "teacher": "江介宏", "time": "(二) 9:10–12:10", "room": "電二102", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0330", "code": "943 U0330", "cls": "", "prefix": "943", "group": "電機學群", "name": "高科技創業與營運", "teacher": "黃鐘揚", "time": "(二) 14:20–17:20", "room": "博理114", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0380", "code": "943 U0380", "cls": "", "prefix": "943", "group": "電機學群", "name": "專利舉發與侵害鑑定實務", "teacher": "林致廷", "time": "(二) 14:20–17:20", "room": "博理112", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0530", "code": "943 U0530", "cls": "", "prefix": "943", "group": "電機學群", "name": "先進半導體與顯示技術", "teacher": "劉致為", "time": "(二) 14:20–17:20", "room": "明達231", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0560", "code": "943 U0560", "cls": "", "prefix": "943", "group": "電機學群", "name": "半導體電子產品工程", "teacher": "潘正聖", "time": "(三) 13:20–16:20", "room": "電二141", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "943 U0580", "code": "943 U0580", "cls": "", "prefix": "943", "group": "電機學群", "name": "特用化半導體元件技術", "teacher": "魏拯華", "time": "(二) 14:20–17:20", "room": "電二104", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "945 M2900", "code": "945 M2900", "cls": "", "prefix": "945", "group": "電機學群", "name": "光學診斷技術", "teacher": "宋孔彬", "time": "(五) 9:10–12:10", "room": "博理114", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "945 U2920", "code": "945 U2920", "cls": "", "prefix": "945", "group": "電機學群", "name": "創新醫療器材設計", "teacher": "李百祺", "time": "(四) 13:20–16:20", "room": "博理114", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "945 U2960", "code": "945 U2960", "cls": "", "prefix": "945", "group": "電機學群", "name": "疾病實驗診斷與中醫辨證", "teacher": "周迺寬", "time": "(二) 14:20–17:20", "room": "基醫504", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "945 U3010", "code": "945 U3010", "cls": "", "prefix": "945", "group": "電機學群", "name": "創業與創業投資", "teacher": "李光斌", "time": "(五) 13:20–16:20", "room": "電二101", "days": [5], "slots": [[5, 5], [5, 6], [5, 7]], "blocks": [{"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "902 10720_01", "code": "902 10720", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "計算機概論", "teacher": "徐宏民", "time": "(一) 9:10–12:10", "room": "資101", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 10720_02", "code": "902 10720", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "計算機概論", "teacher": "莊永裕", "time": "(二) 14:20–17:20", "room": "資101", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 25040_01", "code": "902 25040", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "線性代數", "teacher": "李明穗", "time": "(二) 13:20–16:20", "room": "資104", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "902 25040_02", "code": "902 25040", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "線性代數", "teacher": "李彥寰", "time": "(二) 14:20–17:20", "room": "資102", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 25800", "code": "902 25800", "cls": "", "prefix": "902", "group": "資訊學群", "name": "演算法設計與分析", "teacher": "呂學一", "time": "(四) 14:20–17:20、(四) 17:30–18:20", "room": "博雅103", "days": [4], "slots": [[4, 6], [4, 7], [4, 8], [4, 9]], "blocks": [{"day": 4, "start": 6, "end": 9, "periods": ["7", "8", "9", "X"]}]}, {"id": "902 25900_01", "code": "902 25900", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "系統程式設計", "teacher": "黎士瑋", "time": "(四) 9:10–12:10", "room": "資102", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 25900_02", "code": "902 25900", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "系統程式設計", "teacher": "鄭卜壬", "time": "(四) 9:10–12:10", "room": "資104", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 39130_01", "code": "902 39130", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "計算機網路", "teacher": "周承復", "time": "(二) 9:10–12:10", "room": "資102", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 39130_02", "code": "902 39130", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "計算機網路", "teacher": "逄愛君", "time": "(三) 14:20–17:20", "room": "資102", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 39200", "code": "902 39200", "cls": "", "prefix": "902", "group": "資訊學群", "name": "編譯程式設計", "teacher": "洪鼎詠", "time": "(二) 13:20–16:20", "room": "資111", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "902 39800", "code": "902 39800", "cls": "", "prefix": "902", "group": "資訊學群", "name": "前瞻資訊科技一", "teacher": "蔡欣穆", "time": "(五) 14:20–17:20", "room": "博雅201", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 43500_01", "code": "902 43500", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "自動機與形式語言", "teacher": "林智仁", "time": "(一) 10:20–13:10", "room": "資102", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "902 43500_02", "code": "902 43500", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "自動機與形式語言", "teacher": "林忠緯", "time": "(一) 10:20–13:10", "room": "資103", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "902 46100_01", "code": "902 46100", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "計算機結構", "teacher": "楊佳玲", "time": "(三) 14:20–17:20", "room": "資104", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 46100_02", "code": "902 46100", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "計算機結構", "teacher": "洪士灝", "time": "(二) 9:10–12:10", "room": "資104", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 48040", "code": "902 48040", "cls": "", "prefix": "902", "group": "資訊學群", "name": "計算機概論", "teacher": "傅楸善", "time": "(一) 15:30–17:20", "room": "資110", "days": [1], "slots": [[1, 7], [1, 8]], "blocks": [{"day": 1, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "902 48080_01", "code": "902 48080", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "現代科學與心靈科學", "teacher": "歐陽彥正", "time": "(五) 14:20–17:20、(五) 17:30–18:20", "room": "新303", "days": [5], "slots": [[5, 6], [5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 6, "end": 9, "periods": ["7", "8", "9", "X"]}]}, {"id": "902 48130", "code": "902 48130", "cls": "", "prefix": "902", "group": "資訊學群", "name": "計算邏輯簡介", "teacher": "王柏堯", "time": "(三) 9:10–12:10", "room": "資111", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 48160", "code": "902 48160", "cls": "", "prefix": "902", "group": "資訊學群", "name": "Python 計算機程式設計", "teacher": "張傑帆", "time": "(一) 12:20–15:10", "room": "普203", "days": [1], "slots": [[1, 4], [1, 5], [1, 6]], "blocks": [{"day": 1, "start": 4, "end": 6, "periods": ["5", "6", "7"]}]}, {"id": "902 48180", "code": "902 48180", "cls": "", "prefix": "902", "group": "資訊學群", "name": "Vibe Coding 實踐：AI時代的程式設計", "teacher": "張傑帆", "time": "(一) 15:30–18:20", "room": "普203", "days": [1], "slots": [[1, 7], [1, 8], [1, 9]], "blocks": [{"day": 1, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "922 U0150", "code": "922 U0150", "cls": "", "prefix": "922", "group": "資訊學群", "name": "個人通訊服務", "teacher": "林風", "time": "(二) 14:20–17:20", "room": "資310", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U0270", "code": "922 U0270", "cls": "", "prefix": "922", "group": "資訊學群", "name": "財務演算法", "teacher": "呂育道", "time": "(四) 14:20–17:20", "room": "資110", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U0610", "code": "922 U0610", "cls": "", "prefix": "922", "group": "資訊學群", "name": "電腦視覺", "teacher": "傅楸善", "time": "(二) 14:20–17:20", "room": "資103", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U0830", "code": "922 U0830", "cls": "", "prefix": "922", "group": "資訊學群", "name": "軟體工程設計", "teacher": "李允中", "time": "(二) 8:10–11:10", "room": "資110", "days": [2], "slots": [[2, 0], [2, 1], [2, 2]], "blocks": [{"day": 2, "start": 0, "end": 2, "periods": ["1", "2", "3"]}]}, {"id": "922 U1030", "code": "922 U1030", "cls": "", "prefix": "922", "group": "資訊學群", "name": "資訊理論與編碼技巧", "teacher": "吳家麟", "time": "(一) 13:20–16:20", "room": "資101", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U1070", "code": "922 U1070", "cls": "", "prefix": "922", "group": "資訊學群", "name": "機器人學", "teacher": "傅立成", "time": "(一) 13:20–16:20", "room": "資102", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U1180", "code": "922 U1180", "cls": "", "prefix": "922", "group": "資訊學群", "name": "類神經網路", "teacher": "劉長遠", "time": "(三) 14:20–17:20", "room": "資310", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U1330", "code": "922 U1330", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高等計算機網路", "teacher": "林靖茹", "time": "(二) 14:20–17:20", "room": "資110", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U1520", "code": "922 U1520", "cls": "", "prefix": "922", "group": "資訊學群", "name": "平行程式設計", "teacher": "李濬屹", "time": "(五) 9:10–12:10", "room": "資104", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U1910", "code": "922 U1910", "cls": "", "prefix": "922", "group": "資訊學群", "name": "資訊檢索與擷取", "teacher": "陳信希", "time": "(四) 9:10–12:10", "room": "資105", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U3010", "code": "922 U3010", "cls": "", "prefix": "922", "group": "資訊學群", "name": "數位影像處理", "teacher": "洪一平", "time": "(四) 14:20–17:20", "room": "資102", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3060", "code": "922 U3060", "cls": "", "prefix": "922", "group": "資訊學群", "name": "圖形演算法特論", "teacher": "趙坤茂", "time": "(二) 9:10–12:10", "room": "資105", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U3430", "code": "922 U3430", "cls": "", "prefix": "922", "group": "資訊學群", "name": "機器人知覺與學習", "teacher": "柯宗瑋", "time": "(一) 13:20–16:20", "room": "資104", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U3490", "code": "922 U3490", "cls": "", "prefix": "922", "group": "資訊學群", "name": "生醫資訊學導論", "teacher": "曾宇鳳", "time": "(四) 9:10–12:10", "room": "資103", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U3610", "code": "922 U3610", "cls": "", "prefix": "922", "group": "資訊學群", "name": "機器學習理論與實務", "teacher": "林守德", "time": "(一) 14:20–17:20", "room": "資107", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3650", "code": "922 U3650", "cls": "", "prefix": "922", "group": "資訊學群", "name": "電腦對局理論", "teacher": "徐讚昇", "time": "(四) 14:20–17:20", "room": "資111", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3760", "code": "922 U3760", "cls": "", "prefix": "922", "group": "資訊學群", "name": "系統生物數學", "teacher": "歐陽彥正", "time": "(三) 14:20–17:20", "room": "資101", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4340", "code": "922 U4340", "cls": "", "prefix": "922", "group": "資訊學群", "name": "深度學習之應用", "teacher": "陳縕儂", "time": "(一) 13:20–16:20", "room": "資103", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U4410", "code": "922 U4410", "cls": "", "prefix": "922", "group": "資訊學群", "name": "金融科技導論", "teacher": "張智星", "time": "(三) 9:10–12:10", "room": "博雅103", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U4480", "code": "922 U4480", "cls": "", "prefix": "922", "group": "資訊學群", "name": "量子電腦", "teacher": "劉長遠", "time": "第1,2,3,4,5,6週 (一) 14:20–17:20", "room": "資310", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4510", "code": "922 U4510", "cls": "", "prefix": "922", "group": "資訊學群", "name": "區塊鏈導論", "teacher": "薛智文", "time": "(一) 18:25–21:05", "room": "資102", "days": [1], "slots": [[1, 10], [1, 11], [1, 12]], "blocks": [{"day": 1, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "922 U4750", "code": "922 U4750", "cls": "", "prefix": "922", "group": "資訊學群", "name": "三維電腦視覺與深度學習應用", "teacher": "陳祝嵩", "time": "(一) 14:20–17:20", "room": "資105", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4850", "code": "922 U4850", "cls": "", "prefix": "922", "group": "資訊學群", "name": "電腦視覺實務與深度學習", "teacher": "鄭文皇", "time": "(五) 9:10–12:10", "room": "資103", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U4900", "code": "922 U4900", "cls": "", "prefix": "922", "group": "資訊學群", "name": "可信賴之人工智慧", "teacher": "陳維超", "time": "(五) 9:10–12:10", "room": "資107", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U5000", "code": "922 U5000", "cls": "", "prefix": "922", "group": "資訊學群", "name": "多模態人工智慧", "teacher": "羅紹元", "time": "(四) 14:20–17:20", "room": "資104", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U5020", "code": "922 U5020", "cls": "", "prefix": "922", "group": "資訊學群", "name": "記憶體與儲存系統", "teacher": "張原豪", "time": "(一) 10:20–13:10", "room": "資104", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "922 U5070", "code": "922 U5070", "cls": "", "prefix": "922", "group": "資訊學群", "name": "系統架構師的鍛造與培育", "teacher": "黃泰一", "time": "(一) 10:20–13:10", "room": "資310", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "922 U5080", "code": "922 U5080", "cls": "", "prefix": "922", "group": "資訊學群", "name": "資訊安全原理與實務", "teacher": "蕭旭君", "time": "(一) 14:20–17:20", "room": "資111", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U5090", "code": "922 U5090", "cls": "", "prefix": "922", "group": "資訊學群", "name": "計算系統生物學特論", "teacher": "黃宣誠", "time": "(二) 14:20–17:20", "room": "資105", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U5110", "code": "922 U5110", "cls": "", "prefix": "922", "group": "資訊學群", "name": "人智互動與協作", "teacher": "廖以圻", "time": "(三) 9:10–12:10", "room": "資101", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "944 U0020", "code": "944 U0020", "cls": "", "prefix": "944", "group": "資訊學群", "name": "視訊壓縮技術、標準與實務", "teacher": "童怡新", "time": "(二) 18:25–21:05", "room": "資111", "days": [2], "slots": [[2, 10], [2, 11], [2, 12]], "blocks": [{"day": 2, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "944 U0140", "code": "944 U0140", "cls": "", "prefix": "944", "group": "資訊學群", "name": "數位聲音藝術與創作", "teacher": "林經堯", "time": "(一) 18:25–21:05", "room": "資104", "days": [1], "slots": [[1, 10], [1, 11], [1, 12]], "blocks": [{"day": 1, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "944 U0150", "code": "944 U0150", "cls": "", "prefix": "944", "group": "資訊學群", "name": "虛擬人與遙現", "teacher": "葛如鈞", "time": "(三) 14:20–17:20", "room": "資111", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "221 M3100", "code": "221 M3100", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "代數一", "teacher": "余正道", "time": "(三) 13:20–15:10、(五) 13:20–16:20", "room": "天數101", "days": [3, 5], "slots": [[3, 5], [3, 6], [5, 5], [5, 6], [5, 7]], "blocks": [{"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U0330", "code": "221 U0330", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "偏微分方程式一", "teacher": "林太家", "time": "(二) 10:20–12:10、(四) 13:20–14:10", "room": "天數305", "days": [2, 4], "slots": [[2, 2], [2, 3], [4, 5]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 4, "start": 5, "end": 5, "periods": ["6"]}]}, {"id": "221 U2870", "code": "221 U2870", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "實分析一", "teacher": "阮文先", "time": "(一) 10:20–12:10、(三) 10:20–12:10", "room": "天數101", "days": [1, 3], "slots": [[1, 2], [1, 3], [3, 2], [3, 3]], "blocks": [{"day": 1, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U2930", "code": "221 U2930", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "微分幾何一", "teacher": "蔡忠潤", "time": "(三) 13:20–14:10、(五) 10:20–12:10", "room": "天數102 (三)、天數101 (五)", "days": [3, 5], "slots": [[3, 5], [5, 2], [5, 3]], "blocks": [{"day": 3, "start": 5, "end": 5, "periods": ["6"]}, {"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U3410", "code": "221 U3410", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "機率論一", "teacher": "林偉傑", "time": "(二) 13:20–15:10、(四) 14:20–16:20", "room": "天數101", "days": [2, 4], "slots": [[2, 5], [2, 6], [4, 6], [4, 7]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 4, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "221 U3780", "code": "221 U3780", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "多變量分析", "teacher": "江金倉", "time": "(二) 9:10–12:10", "room": "天數302", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "221 U3850_01", "code": "221 U3850", "cls": "01", "prefix": "221", "group": "數學系及應數所", "name": "專題演講一", "teacher": "何歐立", "time": "(一) 13:20–15:10", "room": "天數202", "days": [1], "slots": [[1, 5], [1, 6]], "blocks": [{"day": 1, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U4210", "code": "221 U4210", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "數值線性代數", "teacher": "王偉仲", "time": "(五) 9:10–12:10", "room": "天數305", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "221 U5740", "code": "221 U5740", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "應用分析一", "teacher": "王振男", "time": "(一) 10:20–12:10、(三) 11:20–12:10", "room": "天數302", "days": [1, 3], "slots": [[1, 2], [1, 3], [3, 3]], "blocks": [{"day": 1, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 3, "end": 3, "periods": ["4"]}]}, {"id": "221 U6540", "code": "221 U6540", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "分析一", "teacher": "蕭欽玉", "time": "(二) 9:10–12:10、(四) 10:20–12:10", "room": "天數102", "days": [2, 4], "slots": [[2, 1], [2, 2], [2, 3], [4, 2], [4, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}, {"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U6570", "code": "221 U6570", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "複分析", "teacher": "莊武諺", "time": "(二) 13:20–15:10、(四) 13:20–15:10", "room": "新302", "days": [2, 4], "slots": [[2, 5], [2, 6], [4, 5], [4, 6]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 4, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U6580", "code": "221 U6580", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "幾何學導論", "teacher": "林朝明", "time": "(三) 10:20–12:10、(五) 10:20–12:10", "room": "新405", "days": [3, 5], "slots": [[3, 2], [3, 3], [5, 2], [5, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U8770", "code": "221 U8770", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "數學沙龍與生涯探索", "teacher": "夏俊雄", "time": "(三) 15:30–17:20", "room": "天數202", "days": [3], "slots": [[3, 7], [3, 8]], "blocks": [{"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "221 U8820", "code": "221 U8820", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "訊號處理和機器學習之數學基礎", "teacher": "黃文良", "time": "(四) 14:20–17:20", "room": "天數302", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "221 U8860", "code": "221 U8860", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "多重zeta值與迭代積分", "teacher": "佐藤信夫", "time": "(五) 15:30–18:20", "room": "天數305", "days": [5], "slots": [[5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "221 U9440", "code": "221 U9440", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "組合學進階專題一", "teacher": "戴尚年", "time": "(五) 10:20–12:10", "room": "天數304", "days": [5], "slots": [[5, 2], [5, 3]], "blocks": [{"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U9610", "code": "221 U9610", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "編碼學", "teacher": "陳君明", "time": "(二) 13:20–16:20", "room": "新505", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U9750", "code": "221 U9750", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "近世代數-表現論與李代數", "teacher": "大井雅雄", "time": "(三) 13:20–15:10、(五) 13:20–15:10", "room": "新304", "days": [3, 5], "slots": [[3, 5], [3, 6], [5, 5], [5, 6]], "blocks": [{"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 5, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U9760", "code": "221 U9760", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "類域論", "teacher": "李庭諭", "time": "(二) 13:20–15:10、(四) 13:20–15:10", "room": "天數304", "days": [2, 4], "slots": [[2, 5], [2, 6], [4, 5], [4, 6]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 4, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U9770", "code": "221 U9770", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "上同調理論導論和算術應用", "teacher": "謝銘倫", "time": "(一) 13:20–16:20", "room": "天數201", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U9780", "code": "221 U9780", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "泛函分析", "teacher": "夏俊雄", "time": "第1,2,3,4,5,6,7,8週 (二) 15:30–17:20、第1,2,3,4,5,6,7,8週 (四) 10:20–12:10", "room": "天數201", "days": [2, 4], "slots": [[2, 7], [2, 8], [4, 2], [4, 3]], "blocks": [{"day": 2, "start": 7, "end": 8, "periods": ["8", "9"]}, {"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U9790", "code": "221 U9790", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "p進位約化群的表示論", "teacher": "阿部紀行", "time": "第6,7,8,9,10,11週 (一) 15:30–17:20、第6,7,8,9,10,11週 (三) 15:30–17:20", "room": "天數304", "days": [1, 3], "slots": [[1, 7], [1, 8], [3, 7], [3, 8]], "blocks": [{"day": 1, "start": 7, "end": 8, "periods": ["8", "9"]}, {"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "221 U9800", "code": "221 U9800", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "機率組合學", "teacher": "戴尚年", "time": "(二) 15:30–17:20、(五) 12:20–13:10", "room": "天數202", "days": [2, 5], "slots": [[2, 7], [2, 8], [5, 4]], "blocks": [{"day": 2, "start": 7, "end": 8, "periods": ["8", "9"]}, {"day": 5, "start": 4, "end": 4, "periods": ["5"]}]}], "115-2": [{"id": "946 U0060_01", "code": "946 U0060", "cls": "01", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(二) 11:20–14:10", "room": "新103", "days": [2], "slots": [[2, 3], [2, 4], [2, 5]], "blocks": [{"day": 2, "start": 3, "end": 5, "periods": ["4", "5", "6"]}]}, {"id": "946 U0060_02", "code": "946 U0060", "cls": "02", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(二) 14:20–17:20", "room": "新103", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "946 U0060_03", "code": "946 U0060", "cls": "03", "prefix": "946", "group": "資料學程", "name": "Python程式設計", "teacher": "林澤佑", "time": "(三) 11:20–14:10", "room": "新503", "days": [3], "slots": [[3, 3], [3, 4], [3, 5]], "blocks": [{"day": 3, "start": 3, "end": 5, "periods": ["4", "5", "6"]}]}, {"id": "946 U0100", "code": "946 U0100", "cls": "", "prefix": "946", "group": "資料學程", "name": "資料科學方法論", "teacher": "柏嘉偲", "time": "(三) 14:20–17:20", "room": "新402", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 10040", "code": "901 10040", "cls": "", "prefix": "901", "group": "電機學群", "name": "工程數學-複變", "teacher": "王暉", "time": "(三) 10:20–12:10", "room": "電二102", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 10060", "code": "901 10060", "cls": "", "prefix": "901", "group": "電機學群", "name": "積體電路設計實驗", "teacher": "闕志達", "time": "(三) 10:20–12:10", "room": "博理103", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 20100_01", "code": "901 20100", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電路學", "teacher": "吳忠幟", "time": "(三) 9:10–12:10", "room": "博理112", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 20100_02", "code": "901 20100", "cls": "02", "prefix": "901", "group": "電機學群", "name": "電路學", "teacher": "陳奕君", "time": "(三) 9:10–12:10", "room": "電二143", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 20100_03", "code": "901 20100", "cls": "03", "prefix": "901", "group": "電機學群", "name": "電路學", "teacher": "林建中", "time": "(三) 9:10–12:10", "room": "電二144", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 20100_04", "code": "901 20100", "cls": "04", "prefix": "901", "group": "電機學群", "name": "電路學", "teacher": "金藝璘", "time": "(三) 9:10–12:10", "room": "博理114", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 20150_01", "code": "901 20150", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電子學（二）", "teacher": "呂良鴻", "time": "(二) 10:20–12:10、(三) 13:20–15:10", "room": "電二143", "days": [2, 3], "slots": [[2, 2], [2, 3], [3, 5], [3, 6]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "901 20150_02", "code": "901 20150", "cls": "02", "prefix": "901", "group": "電機學群", "name": "電子學（二）", "teacher": "許晉瑋", "time": "(二) 10:20–12:10、(三) 13:20–15:10", "room": "電二106", "days": [2, 3], "slots": [[2, 2], [2, 3], [3, 5], [3, 6]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "901 20150_03", "code": "901 20150", "cls": "03", "prefix": "901", "group": "電機學群", "name": "電子學（二）", "teacher": "林宗賢", "time": "(二) 10:20–12:10、(三) 13:20–15:10", "room": "博理112", "days": [2, 3], "slots": [[2, 2], [2, 3], [3, 5], [3, 6]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "901 21000_01", "code": "901 21000", "cls": "01", "prefix": "901", "group": "電機學群", "name": "機率與統計", "teacher": "謝宏昀", "time": "(四) 14:20–17:20", "room": "電二229", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 21000_02", "code": "901 21000", "cls": "02", "prefix": "901", "group": "電機學群", "name": "機率與統計", "teacher": "葉丙成", "time": "(四) 14:20–17:20", "room": "電二143", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 21000_03", "code": "901 21000", "cls": "03", "prefix": "901", "group": "電機學群", "name": "機率與統計", "teacher": "洪士涵", "time": "(四) 14:20–17:20", "room": "電二145", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 21000_04", "code": "901 21000", "cls": "04", "prefix": "901", "group": "電機學群", "name": "機率與統計", "teacher": "簡翌", "time": "(四) 14:20–17:20", "room": "電二104", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 21000_05", "code": "901 21000", "cls": "05", "prefix": "901", "group": "電機學群", "name": "機率與統計", "teacher": "周俊廷", "time": "(四) 14:20–17:20", "room": "明達203", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 21100", "code": "901 21100", "cls": "", "prefix": "901", "group": "電機學群", "name": "離散數學", "teacher": "于天立", "time": "(四) 10:20–12:10", "room": "明達205", "days": [4], "slots": [[4, 2], [4, 3]], "blocks": [{"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 22200", "code": "901 22200", "cls": "", "prefix": "901", "group": "電機學群", "name": "計算機概論", "teacher": "陳銘憲", "time": "(二) 9:10–12:10", "room": "博理113", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 24120", "code": "901 24120", "cls": "", "prefix": "901", "group": "電機學群", "name": "電力電子概論", "teacher": "陳耀銘", "time": "(二) 14:20–17:20", "room": "電二144", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 25120_01", "code": "901 25120", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電磁學二", "teacher": "吳瑞北", "time": "(五) 9:10–12:10", "room": "電二146", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25120_02", "code": "901 25120", "cls": "02", "prefix": "901", "group": "電機學群", "name": "電磁學二", "teacher": "吳宗霖", "time": "(五) 9:10–12:10", "room": "電二143", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25120_03", "code": "901 25120", "cls": "03", "prefix": "901", "group": "電機學群", "name": "電磁學二", "teacher": "李翔傑", "time": "(五) 9:10–12:10", "room": "電二225", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25120_04", "code": "901 25120", "cls": "04", "prefix": "901", "group": "電機學群", "name": "電磁學二", "teacher": "毛紹綱", "time": "(五) 9:10–12:10", "room": "電二144", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 25120_05", "code": "901 25120", "cls": "05", "prefix": "901", "group": "電機學群", "name": "電磁學二", "teacher": "吳宗澤", "time": "(五) 9:10–12:10", "room": "電二101", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31100", "code": "901 31100", "cls": "", "prefix": "901", "group": "電機學群", "name": "微波系統導論", "teacher": "鄭宇翔", "time": "(一) 9:10–12:10", "room": "電二144", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31110", "code": "901 31110", "cls": "", "prefix": "901", "group": "電機學群", "name": "電腦網路導論", "teacher": "黃寶儀", "time": "(二) 13:20–14:10、(三) 10:20–12:10", "room": "電二104", "days": [2, 3], "slots": [[2, 5], [3, 2], [3, 3]], "blocks": [{"day": 2, "start": 5, "end": 5, "periods": ["6"]}, {"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 31110_01", "code": "901 31110", "cls": "01", "prefix": "901", "group": "電機學群", "name": "電腦網路導論", "teacher": "廖婉君", "time": "(四) 14:20–17:20", "room": "博理113", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 31400_01", "code": "901 31400", "cls": "01", "prefix": "901", "group": "電機學群", "name": "信號與系統", "teacher": "林澤", "time": "(一) 9:10–12:10", "room": "博理113", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31400_02", "code": "901 31400", "cls": "02", "prefix": "901", "group": "電機學群", "name": "信號與系統", "teacher": "劉子毓", "time": "(一) 9:10–12:10", "room": "電二106", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31400_03", "code": "901 31400", "cls": "03", "prefix": "901", "group": "電機學群", "name": "信號與系統", "teacher": "劉俊麟", "time": "(一) 9:10–12:10", "room": "電二146", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31400_04", "code": "901 31400", "cls": "04", "prefix": "901", "group": "電機學群", "name": "信號與系統", "teacher": "楊奕軒", "time": "(一) 9:10–12:10", "room": "電二104", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31700", "code": "901 31700", "cls": "", "prefix": "901", "group": "電機學群", "name": "生醫工程概論", "teacher": "黃念祖", "time": "(三) 9:10–12:10", "room": "電二146", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 31800", "code": "901 31800", "cls": "", "prefix": "901", "group": "電機學群", "name": "電力工程導論", "teacher": "劉志文", "time": "(五) 15:30–18:20", "room": "電二102", "days": [5], "slots": [[5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "901 32000", "code": "901 32000", "cls": "", "prefix": "901", "group": "電機學群", "name": "數值方法", "teacher": "曾雪峰", "time": "(二) 9:10–12:10", "room": "博理103", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 32500", "code": "901 32500", "cls": "", "prefix": "901", "group": "電機學群", "name": "資料結構", "teacher": "劉智弘", "time": "(二) 14:20–17:20", "room": "電二229", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 33700", "code": "901 33700", "cls": "", "prefix": "901", "group": "電機學群", "name": "電子設計自動化導論", "teacher": "江介宏", "time": "(五) 14:20–17:20", "room": "電二106", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 37000", "code": "901 37000", "cls": "", "prefix": "901", "group": "電機學群", "name": "半導體工程", "teacher": "林致廷", "time": "(五) 9:10–12:10", "room": "博理112", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 37300", "code": "901 37300", "cls": "", "prefix": "901", "group": "電機學群", "name": "固態電子學", "teacher": "吳育任", "time": "(五) 9:10–12:10", "room": "明達205", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 37300_01", "code": "901 37300", "cls": "01", "prefix": "901", "group": "電機學群", "name": "固態電子學", "teacher": "林致廷", "time": "(二) 14:20–17:20", "room": "電二146", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 37500", "code": "901 37500", "cls": "", "prefix": "901", "group": "電機學群", "name": "光電導論", "teacher": "邱奕鵬", "time": "(五) 9:10–12:10", "room": "博理103", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 38100", "code": "901 38100", "cls": "", "prefix": "901", "group": "電機學群", "name": "近代物理", "teacher": "李峻霣", "time": "(五) 13:20–16:20", "room": "電二143", "days": [5], "slots": [[5, 5], [5, 6], [5, 7]], "blocks": [{"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 39000", "code": "901 39000", "cls": "", "prefix": "901", "group": "電機學群", "name": "演算法", "teacher": "江蕙如", "time": "(四) 9:10–12:10", "room": "博理112", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 39800", "code": "901 39800", "cls": "", "prefix": "901", "group": "電機學群", "name": "電工實驗(通信專題)", "teacher": "葉佳宜", "time": "(三) 10:20–12:10", "room": "明達303", "days": [3], "slots": [[3, 2], [3, 3]], "blocks": [{"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "901 40400", "code": "901 40400", "cls": "", "prefix": "901", "group": "電機學群", "name": "電子電路設計", "teacher": "李泰成", "time": "(三) 9:10–12:10", "room": "電二106", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 40500", "code": "901 40500", "cls": "", "prefix": "901", "group": "電機學群", "name": "積體電路設計", "teacher": "盧奕璋", "time": "(四) 13:20–16:20", "room": "電二106", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "901 40600", "code": "901 40600", "cls": "", "prefix": "901", "group": "電機學群", "name": "電工實驗(嵌入式系統)", "teacher": "王勝德", "time": "(四) 14:20–17:20", "room": "明達303", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 43100", "code": "901 43100", "cls": "", "prefix": "901", "group": "電機學群", "name": "控制系統", "teacher": "蔡坤諭", "time": "(五) 14:20–17:20", "room": "電二101", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 43200", "code": "901 43200", "cls": "", "prefix": "901", "group": "電機學群", "name": "計算機結構", "teacher": "盧奕璋", "time": "(三) 14:20–17:20", "room": "電二229", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "901 43700", "code": "901 43700", "cls": "", "prefix": "901", "group": "電機學群", "name": "奈米電子導論", "teacher": "吳肇欣", "time": "(三) 9:10–12:10", "room": "電二225", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "901 50200", "code": "901 50200", "cls": "", "prefix": "901", "group": "電機學群", "name": "平面顯示技術通論", "teacher": "黃建璋", "time": "(二) 14:20–17:20", "room": "電二104", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 D0040_01", "code": "921 D0040", "cls": "01", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "陳政維", "time": "(三) 15:30–17:20", "room": "明達231", "days": [3], "slots": [[3, 7], [3, 8]], "blocks": [{"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "921 D0040_02", "code": "921 D0040", "cls": "02", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "陳景然", "time": "(三) 14:20–15:10", "room": "電二225", "days": [3], "slots": [[3, 6]], "blocks": [{"day": 3, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 D0040_03", "code": "921 D0040", "cls": "03", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "廖崇碩", "time": "(一) 14:20–15:10", "room": "明達231", "days": [1], "slots": [[1, 6]], "blocks": [{"day": 1, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 D0040_04", "code": "921 D0040", "cls": "04", "prefix": "921", "group": "電機學群", "name": "專題討論", "teacher": "林宗男", "time": "(一) 14:20–15:10", "room": "電二144", "days": [1], "slots": [[1, 6]], "blocks": [{"day": 1, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "921 M6020", "code": "921 M6020", "cls": "", "prefix": "921", "group": "電機學群", "name": "醫用超音波專題", "teacher": "劉浩澧", "time": "(二) 9:10–12:10", "room": "電二102", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 M9000", "code": "921 M9000", "cls": "", "prefix": "921", "group": "電機學群", "name": "專題演講", "teacher": "陳景然", "time": "(一) 16:30–17:20", "room": "博理113", "days": [1], "slots": [[1, 8]], "blocks": [{"day": 1, "start": 8, "end": 8, "periods": ["9"]}]}, {"id": "921 U0110", "code": "921 U0110", "cls": "", "prefix": "921", "group": "電機學群", "name": "數位訊號處理", "teacher": "鐘嘉德", "time": "(五) 14:20–17:20", "room": "電二144", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U0880", "code": "921 U0880", "cls": "", "prefix": "921", "group": "電機學群", "name": "固態物理學一", "teacher": "黃奕騰", "time": "(二) 9:10–12:10", "room": "電二144", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U1450", "code": "921 U1450", "cls": "", "prefix": "921", "group": "電機學群", "name": "行動通訊", "teacher": "黃楚翔", "time": "(三) 14:20–17:20", "room": "電二104", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U1560", "code": "921 U1560", "cls": "", "prefix": "921", "group": "電機學群", "name": "通訊積體電路設計", "teacher": "李致毅", "time": "(四) 14:20–17:20", "room": "電二102", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U1660", "code": "921 U1660", "cls": "", "prefix": "921", "group": "電機學群", "name": "鎖相迴路原理及應用", "teacher": "劉深淵", "time": "(二) 9:10–12:10", "room": "電二229", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U1930", "code": "921 U1930", "cls": "", "prefix": "921", "group": "電機學群", "name": "高等數位訊號處理", "teacher": "丁建均", "time": "(三) 15:30–18:20", "room": "明達205", "days": [3], "slots": [[3, 7], [3, 8], [3, 9]], "blocks": [{"day": 3, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "921 U1980", "code": "921 U1980", "cls": "", "prefix": "921", "group": "電機學群", "name": "電腦輔助分析與最佳化", "teacher": "陳中平", "time": "(四) 14:20–17:20", "room": "博理212", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U2110", "code": "921 U2110", "cls": "", "prefix": "921", "group": "電機學群", "name": "演算法", "teacher": "廖崇碩", "time": "(四) 9:10–12:10", "room": "博理113", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U2450", "code": "921 U2450", "cls": "", "prefix": "921", "group": "電機學群", "name": "控制技術專題", "teacher": "連豊力", "time": "(五) 13:20–16:20", "room": "明達303", "days": [5], "slots": [[5, 5], [5, 6], [5, 7]], "blocks": [{"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "921 U2540", "code": "921 U2540", "cls": "", "prefix": "921", "group": "電機學群", "name": "後量子密碼學", "teacher": "楊柏因", "time": "(一) 9:10–12:10", "room": "電二102", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U2560", "code": "921 U2560", "cls": "", "prefix": "921", "group": "電機學群", "name": "資料庫系統-從SQL到NoSQL", "teacher": "駱明凌", "time": "(二) 13:20–16:20", "room": "博理113", "days": [2], "slots": [[2, 5], [2, 6], [2, 7]], "blocks": [{"day": 2, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "921 U2590", "code": "921 U2590", "cls": "", "prefix": "921", "group": "電機學群", "name": "高等演算法", "teacher": "陳和麟", "time": "(五) 9:10–12:10", "room": "明達231", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U2610", "code": "921 U2610", "cls": "", "prefix": "921", "group": "電機學群", "name": "金融科技", "teacher": "林澤", "time": "(三) 14:20–17:20", "room": "共103", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U2620", "code": "921 U2620", "cls": "", "prefix": "921", "group": "電機學群", "name": "機器學習", "teacher": "李宏毅", "time": "(五) 14:20–18:20", "room": "明達231", "days": [5], "slots": [[5, 6], [5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 6, "end": 9, "periods": ["7", "8", "9", "X"]}]}, {"id": "921 U2660", "code": "921 U2660", "cls": "", "prefix": "921", "group": "電機學群", "name": "網路攻防實習", "teacher": "林宗男", "time": "(二) 14:20–17:20", "room": "電二225", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U2690", "code": "921 U2690", "cls": "", "prefix": "921", "group": "電機學群", "name": "軟體測試與資安檢測", "teacher": "王凡", "time": "(五) 9:10–12:10", "room": "博理212", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U2780", "code": "921 U2780", "cls": "", "prefix": "921", "group": "電機學群", "name": "密碼學", "teacher": "林宗男", "time": "(四) 13:20–16:20", "room": "電二146", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "921 U3010", "code": "921 U3010", "cls": "", "prefix": "921", "group": "電機學群", "name": "切換式電源供應器", "teacher": "陳景然", "time": "(二) 9:10–12:10", "room": "電二145", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3040", "code": "921 U3040", "cls": "", "prefix": "921", "group": "電機學群", "name": "非線性規劃", "teacher": "蔡坤諭", "time": "(二) 14:20–17:20", "room": "電二141", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U3100", "code": "921 U3100", "cls": "", "prefix": "921", "group": "電機學群", "name": "數位控制系統", "teacher": "劉浩澧", "time": "(五) 9:10–12:10", "room": "電二102", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U3150", "code": "921 U3150", "cls": "", "prefix": "921", "group": "電機學群", "name": "訊號控制及對策", "teacher": "楊雅婷", "time": "(二) 9:10–12:10", "room": "電二146", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U5080", "code": "921 U5080", "cls": "", "prefix": "921", "group": "電機學群", "name": "天線專題", "teacher": "周錫增", "time": "(五) 14:20–17:20", "room": "電二146", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U5090", "code": "921 U5090", "cls": "", "prefix": "921", "group": "電機學群", "name": "電磁理論", "teacher": "林怡成", "time": "(一) 9:10–12:10", "room": "博理112", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U7110", "code": "921 U7110", "cls": "", "prefix": "921", "group": "電機學群", "name": "半導體元件物理", "teacher": "胡璧合", "time": "(五) 9:10–12:10", "room": "電二229", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U7120", "code": "921 U7120", "cls": "", "prefix": "921", "group": "電機學群", "name": "積體電路工程", "teacher": "吳肇欣", "time": "(四) 14:20–17:20", "room": "明達231", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U7600", "code": "921 U7600", "cls": "", "prefix": "921", "group": "電機學群", "name": "正規方法", "teacher": "李念澤", "time": "(二) 14:20–17:20", "room": "電二102", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U8600", "code": "921 U8600", "cls": "", "prefix": "921", "group": "電機學群", "name": "生醫光譜與光學影像技術", "teacher": "宋孔彬", "time": "(二) 9:10–12:10", "room": "明達303", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9000", "code": "921 U9000", "cls": "", "prefix": "921", "group": "電機學群", "name": "傅氏轉換與傅氏光學", "teacher": "鄭宇翔", "time": "(二) 14:20–17:20", "room": "電二106", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "921 U9090", "code": "921 U9090", "cls": "", "prefix": "921", "group": "電機學群", "name": "光電電磁學", "teacher": "林晃巖", "time": "(四) 9:10–12:10", "room": "電二102", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9590", "code": "921 U9590", "cls": "", "prefix": "921", "group": "電機學群", "name": "電力電子與積體電路控制", "teacher": "陳景然", "time": "(四) 9:10–12:10", "room": "電二144", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9640", "code": "921 U9640", "cls": "", "prefix": "921", "group": "電機學群", "name": "近代頻譜分析", "teacher": "劉俊麟", "time": "(四) 9:10–12:10", "room": "明達225", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "921 U9750", "code": "921 U9750", "cls": "", "prefix": "921", "group": "電機學群", "name": "生物物理", "teacher": "郭柏齡", "time": "(一) 9:10–12:10", "room": "明達203", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0110", "code": "941 U0110", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電子學", "teacher": "林清富", "time": "(四) 9:10–12:10", "room": "電二145", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0140", "code": "941 U0140", "cls": "", "prefix": "941", "group": "電機學群", "name": "光通訊元件導論", "teacher": "林恭如", "time": "(二) 14:20–17:20", "room": "博理103", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0250", "code": "941 U0250", "cls": "", "prefix": "941", "group": "電機學群", "name": "雷射導論", "teacher": "蔡睿哲", "time": "(四) 9:10–12:10", "room": "電二229", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0310", "code": "941 U0310", "cls": "", "prefix": "941", "group": "電機學群", "name": "奈米光子學", "teacher": "蕭惠心", "time": "(三) 13:20–16:20", "room": "博理214", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "941 U0340", "code": "941 U0340", "cls": "", "prefix": "941", "group": "電機學群", "name": "顯示技術導論", "teacher": "李君浩", "time": "(二) 9:10–12:10", "room": "明達225", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0390", "code": "941 U0390", "cls": "", "prefix": "941", "group": "電機學群", "name": "奈米光電半導體製程技術", "teacher": "吳志毅", "time": "(二) 9:10–12:10", "room": "明達231", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0400", "code": "941 U0400", "cls": "", "prefix": "941", "group": "電機學群", "name": "光學系統設計", "teacher": "蘇國棟", "time": "(三) 14:20–17:20", "room": "明達225", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "941 U0430", "code": "941 U0430", "cls": "", "prefix": "941", "group": "電機學群", "name": "液晶顯示器技術", "teacher": "蔡永傑", "time": "(四) 15:30–18:20", "room": "明達225", "days": [4], "slots": [[4, 7], [4, 8], [4, 9]], "blocks": [{"day": 4, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "941 U0460", "code": "941 U0460", "cls": "", "prefix": "941", "group": "電機學群", "name": "矽光子學", "teacher": "黃定洧", "time": "(三) 9:10–12:10", "room": "明達231", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0470", "code": "941 U0470", "cls": "", "prefix": "941", "group": "電機學群", "name": "晶體光子學", "teacher": "黃升龍", "time": "(四) 13:20–16:20", "room": "電二144", "days": [4], "slots": [[4, 5], [4, 6], [4, 7]], "blocks": [{"day": 4, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "941 U0510", "code": "941 U0510", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電半導體物理", "teacher": "藍嘉雅", "time": "(一) 9:10–12:10", "room": "電二225", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0550", "code": "941 U0550", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電材料分析技術", "teacher": "秦逸群", "time": "(四) 9:10–12:10", "room": "博理213", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0600", "code": "941 U0600", "cls": "", "prefix": "941", "group": "電機學群", "name": "光電元件程式模擬", "teacher": "吳育任", "time": "(一) 9:10–12:10", "room": "明達303", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "941 U0640", "code": "941 U0640", "cls": "", "prefix": "941", "group": "電機學群", "name": "次世代顯示技術與產業發展", "teacher": "李允立", "time": "(五) 9:10–12:10", "room": "博理113", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 M0310", "code": "942 M0310", "cls": "", "prefix": "942", "group": "電機學群", "name": "多速率信號處理", "teacher": "馮世邁", "time": "(一) 9:10–12:10", "room": "博理103", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0120", "code": "942 U0120", "cls": "", "prefix": "942", "group": "電機學群", "name": "微波積體電路專題", "teacher": "蔡政翰", "time": "(四) 14:20–17:20", "room": "電二101", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0140", "code": "942 U0140", "cls": "", "prefix": "942", "group": "電機學群", "name": "無線通訊功率放大器設計", "teacher": "黃天偉", "time": "(三) 9:10–12:10", "room": "博理113", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0550", "code": "942 U0550", "cls": "", "prefix": "942", "group": "電機學群", "name": "無線通信原理", "teacher": "林士駿", "time": "(四) 14:20–17:20", "room": "電二225", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0640", "code": "942 U0640", "cls": "", "prefix": "942", "group": "電機學群", "name": "凸函數最佳化", "teacher": "蘇柏青", "time": "(四) 9:10–12:10", "room": "明達231", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0670", "code": "942 U0670", "cls": "", "prefix": "942", "group": "電機學群", "name": "機器學習與核方法", "teacher": "吳沛遠", "time": "(二) 14:20–17:20", "room": "博理114", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0680", "code": "942 U0680", "cls": "", "prefix": "942", "group": "電機學群", "name": "深度學習與人類語言處理", "teacher": "李宏毅", "time": "(二) 14:20–17:20", "room": "電二145", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0690", "code": "942 U0690", "cls": "", "prefix": "942", "group": "電機學群", "name": "工程數學特論", "teacher": "丁建均", "time": "(二) 14:20–17:20", "room": "明達205", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "942 U0750", "code": "942 U0750", "cls": "", "prefix": "942", "group": "電機學群", "name": "量子資訊與計算", "teacher": "鄭皓中", "time": "(一) 9:10–12:10", "room": "電二143", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0760", "code": "942 U0760", "cls": "", "prefix": "942", "group": "電機學群", "name": "太赫茲積體電路與系統", "teacher": "李俊興", "time": "(四) 9:10–12:10", "room": "電二106", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0790", "code": "942 U0790", "cls": "", "prefix": "942", "group": "電機學群", "name": "先進編碼理論與技術", "teacher": "王新博", "time": "(二) 9:10–12:10", "room": "電二104", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "942 U0820", "code": "942 U0820", "cls": "", "prefix": "942", "group": "電機學群", "name": "相控陣列雷達演算法設計", "teacher": "黃彥銘", "time": "(三) 18:25–21:05", "room": "博理113", "days": [3], "slots": [[3, 10], [3, 11], [3, 12]], "blocks": [{"day": 3, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "943 M0060", "code": "943 M0060", "cls": "", "prefix": "943", "group": "電機學群", "name": "專題討論(積體電路與系統)", "teacher": "簡韶逸", "time": "(一) 16:30–17:20", "room": "明達231", "days": [1], "slots": [[1, 8]], "blocks": [{"day": 1, "start": 8, "end": 8, "periods": ["9"]}]}, {"id": "943 M0070", "code": "943 M0070", "cls": "", "prefix": "943", "group": "電機學群", "name": "專題討論(奈米電子)", "teacher": "李峻霣", "time": "(一) 15:30–16:20", "room": "博理113", "days": [1], "slots": [[1, 7]], "blocks": [{"day": 1, "start": 7, "end": 7, "periods": ["8"]}]}, {"id": "943 M0080", "code": "943 M0080", "cls": "", "prefix": "943", "group": "電機學群", "name": "專題討論(電子設計自動化)", "teacher": "黃俊郎", "time": "(一) 15:30–16:20", "room": "博理112", "days": [1], "slots": [[1, 7]], "blocks": [{"day": 1, "start": 7, "end": 7, "periods": ["8"]}]}, {"id": "943 U0040", "code": "943 U0040", "cls": "", "prefix": "943", "group": "電機學群", "name": "高等類比積體電路", "teacher": "陳信樹", "time": "(四) 9:10–12:10", "room": "電二225", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0250", "code": "943 U0250", "cls": "", "prefix": "943", "group": "電機學群", "name": "系統晶片驗證", "teacher": "黃鐘揚", "time": "(三) 9:10–12:10", "room": "電二145", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0260", "code": "943 U0260", "cls": "", "prefix": "943", "group": "電機學群", "name": "光通訊積體電路", "teacher": "李致毅", "time": "(四) 9:10–12:10", "room": "電二101、電二104", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0280", "code": "943 U0280", "cls": "", "prefix": "943", "group": "電機學群", "name": "奈米積體電路實體設計", "teacher": "張耀文", "time": "(四) 14:20–17:20", "room": "博理112", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0550", "code": "943 U0550", "cls": "", "prefix": "943", "group": "電機學群", "name": "電腦視覺", "teacher": "簡韶逸", "time": "(五) 14:20–17:20", "room": "電二229", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0560", "code": "943 U0560", "cls": "", "prefix": "943", "group": "電機學群", "name": "半導體電子產品工程", "teacher": "潘正聖", "time": "(三) 13:20–16:20", "room": "電二141", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "943 U0580", "code": "943 U0580", "cls": "", "prefix": "943", "group": "電機學群", "name": "特用化半導體元件技術", "teacher": "魏拯華", "time": "(二) 14:20–17:20", "room": "電二101", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "943 U0670", "code": "943 U0670", "cls": "", "prefix": "943", "group": "電機學群", "name": "量子設計自動化特論", "teacher": "黃鐘揚", "time": "(四) 9:10–12:10", "room": "電二146", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "943 U0750", "code": "943 U0750", "cls": "", "prefix": "943", "group": "電機學群", "name": "時序、訊號與電源完整性電路模擬", "teacher": "那希夫", "time": "(二) 9:10–12:10", "room": "電二225", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "945 U0310", "code": "945 U0310", "cls": "", "prefix": "945", "group": "電機學群", "name": "生物融合：學術到生物科技應用", "teacher": "蔡承翰", "time": "(三) 14:20–17:20", "room": "電二101", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "945 U2990", "code": "945 U2990", "cls": "", "prefix": "945", "group": "電機學群", "name": "生物系統模擬", "teacher": "魏安祺", "time": "(一) 9:10–12:10", "room": "明達225", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "945 U3000", "code": "945 U3000", "cls": "", "prefix": "945", "group": "電機學群", "name": "技術創新與科技創業", "teacher": "林宗男", "time": "(三) 14:20–17:20", "room": "電二145", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "945 U3000_01", "code": "945 U3000", "cls": "01", "prefix": "945", "group": "電機學群", "name": "技術創新與科技創業", "teacher": "李光斌", "time": "(五) 13:20–16:20", "room": "電二104", "days": [5], "slots": [[5, 5], [5, 6], [5, 7]], "blocks": [{"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "945 U3030", "code": "945 U3030", "cls": "", "prefix": "945", "group": "電機學群", "name": "超解析顯微技術", "teacher": "楊東霖", "time": "(三) 9:10–12:10", "room": "明達203", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "945 U3060", "code": "945 U3060", "cls": "", "prefix": "945", "group": "電機學群", "name": "深度學習於醫學超音波影像應用", "teacher": "郭柏齡", "time": "(四) 9:10–12:10", "room": "明達303", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "945 U3070", "code": "945 U3070", "cls": "", "prefix": "945", "group": "電機學群", "name": "次世代電子病歷與智慧醫療生態系", "teacher": "李建璋", "time": "(五) 10:20–12:10", "room": "資111", "days": [5], "slots": [[5, 2], [5, 3]], "blocks": [{"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "902 10730", "code": "902 10730", "cls": "", "prefix": "902", "group": "資訊學群", "name": "物件導向程式設計", "teacher": "劉邦鋒", "time": "(二) 14:20–17:20", "room": "資110", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 21610", "code": "902 21610", "cls": "", "prefix": "902", "group": "資訊學群", "name": "數位系統與實驗", "teacher": "林忠緯", "time": "(一) 18:25–21:05", "room": "資103", "days": [1], "slots": [[1, 10], [1, 11], [1, 12]], "blocks": [{"day": 1, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "902 25200_01", "code": "902 25200", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "離散數學", "teacher": "蕭旭君", "time": "(四) 9:10–12:10", "room": "資102", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 25600_01", "code": "902 25600", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "機率", "teacher": "林守德", "time": "(四) 14:20–17:20", "room": "資104", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 25600_02", "code": "902 25600", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "機率", "teacher": "洪一平", "time": "(四) 14:20–17:20", "room": "資102", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 30100_01", "code": "902 30100", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "人工智慧導論", "teacher": "陳尚澤", "time": "(三) 9:10–12:10", "room": "資102", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 30100_02", "code": "902 30100", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "人工智慧導論", "teacher": "陳縕儂", "time": "(三) 9:10–12:10", "room": "資103", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 34010", "code": "902 34010", "cls": "", "prefix": "902", "group": "資訊學群", "name": "型別與程式語言", "teacher": "王柏堯", "time": "(三) 9:10–12:10", "room": "資111", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 36700_01", "code": "902 36700", "cls": "01", "prefix": "902", "group": "資訊學群", "name": "作業系統", "teacher": "施吉昇", "time": "(二) 9:10–12:10", "room": "資102", "days": [2], "slots": [[2, 1], [2, 2], [2, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "902 36700_02", "code": "902 36700", "cls": "02", "prefix": "902", "group": "資訊學群", "name": "作業系統", "teacher": "張原豪", "time": "(二) 10:20–13:10", "room": "資104", "days": [2], "slots": [[2, 2], [2, 3], [2, 4]], "blocks": [{"day": 2, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "902 39900", "code": "902 39900", "cls": "", "prefix": "902", "group": "資訊學群", "name": "前瞻資訊科技二", "teacher": "蔡欣穆", "time": "(五) 14:20–17:20", "room": "資104", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 48040", "code": "902 48040", "cls": "", "prefix": "902", "group": "資訊學群", "name": "計算機概論", "teacher": "趙坤茂", "time": "(二) 10:20–12:10", "room": "資105", "days": [2], "slots": [[2, 2], [2, 3]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "902 48080", "code": "902 48080", "cls": "", "prefix": "902", "group": "資訊學群", "name": "現代科學與心靈科學", "teacher": "歐陽彥正", "time": "(五) 14:20–17:20", "room": "博雅102", "days": [5], "slots": [[5, 6], [5, 7], [5, 8]], "blocks": [{"day": 5, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "902 48160", "code": "902 48160", "cls": "", "prefix": "902", "group": "資訊學群", "name": "Python 計算機程式設計", "teacher": "張傑帆", "time": "(一) 15:30–18:20", "room": "普503", "days": [1], "slots": [[1, 7], [1, 8], [1, 9]], "blocks": [{"day": 1, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "902 48180", "code": "902 48180", "cls": "", "prefix": "902", "group": "資訊學群", "name": "Vibe Coding 實踐：AI時代的程式設計", "teacher": "張傑帆", "time": "(一) 12:20–15:10", "room": "普501", "days": [1], "slots": [[1, 4], [1, 5], [1, 6]], "blocks": [{"day": 1, "start": 4, "end": 6, "periods": ["5", "6", "7"]}]}, {"id": "922 M1250", "code": "922 M1250", "cls": "", "prefix": "922", "group": "資訊學群", "name": "演算法的數學解析", "teacher": "陳文進", "time": "(二) 10:20–12:10、(五) 10:20–11:10", "room": "資107", "days": [2, 5], "slots": [[2, 2], [2, 3], [5, 2]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 5, "start": 2, "end": 2, "periods": ["3"]}]}, {"id": "922 M1360", "code": "922 M1360", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高等作業系統", "teacher": "薛智文", "time": "(三) 13:20–16:20", "room": "資105", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 M1510", "code": "922 M1510", "cls": "", "prefix": "922", "group": "資訊學群", "name": "生成式人工智慧安全", "teacher": "羅紹元", "time": "(四) 14:20–17:20", "room": "資101", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 M1530", "code": "922 M1530", "cls": "", "prefix": "922", "group": "資訊學群", "name": "量子人工智慧生醫特論", "teacher": "黃宣誠", "time": "(二) 14:20–17:20", "room": "資101", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U0100", "code": "922 U0100", "cls": "", "prefix": "922", "group": "資訊學群", "name": "腦理論", "teacher": "劉長遠", "time": "(三) 14:20–17:20", "room": "資310", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U0370", "code": "922 U0370", "cls": "", "prefix": "922", "group": "資訊學群", "name": "生物資訊學", "teacher": "曾宇鳳", "time": "(三) 13:20–16:20", "room": "資103", "days": [3], "slots": [[3, 5], [3, 6], [3, 7]], "blocks": [{"day": 3, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U0410", "code": "922 U0410", "cls": "", "prefix": "922", "group": "資訊學群", "name": "軟體工程", "teacher": "李允中", "time": "(二) 8:10–11:10", "room": "資110", "days": [2], "slots": [[2, 0], [2, 1], [2, 2]], "blocks": [{"day": 2, "start": 0, "end": 2, "periods": ["1", "2", "3"]}]}, {"id": "922 U0670", "code": "922 U0670", "cls": "", "prefix": "922", "group": "資訊學群", "name": "自然語言處理", "teacher": "陳信希", "time": "(四) 9:10–12:10", "room": "資105", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U1020", "code": "922 U1020", "cls": "", "prefix": "922", "group": "資訊學群", "name": "數位訊號處理導論", "teacher": "陳祝嵩", "time": "(一) 14:20–17:20", "room": "資105", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3010", "code": "922 U3010", "cls": "", "prefix": "922", "group": "資訊學群", "name": "數位影像處理", "teacher": "李明穗", "time": "(一) 13:20–16:20", "room": "資110", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U3020", "code": "922 U3020", "cls": "", "prefix": "922", "group": "資訊學群", "name": "人工智慧", "teacher": "鄭文皇", "time": "(五) 9:10–12:10", "room": "資103", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U3090", "code": "922 U3090", "cls": "", "prefix": "922", "group": "資訊學群", "name": "計算機圖形", "teacher": "歐陽明", "time": "(四) 9:10–12:10", "room": "資104", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U3130", "code": "922 U3130", "cls": "", "prefix": "922", "group": "資訊學群", "name": "密碼學與資訊安全", "teacher": "蕭旭君", "time": "(二) 14:20–17:20", "room": "資111", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3150", "code": "922 U3150", "cls": "", "prefix": "922", "group": "資訊學群", "name": "數位視覺效果", "teacher": "莊永裕", "time": "(三) 14:20–17:20", "room": "資111", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3230", "code": "922 U3230", "cls": "", "prefix": "922", "group": "資訊學群", "name": "數位影像生成", "teacher": "莊永裕", "time": "(四) 14:20–17:20", "room": "資111", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3890", "code": "922 U3890", "cls": "", "prefix": "922", "group": "資訊學群", "name": "次世代無線網路", "teacher": "逄愛君", "time": "(三) 14:20–17:20", "room": "資107", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3910", "code": "922 U3910", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高等電腦視覺", "teacher": "傅楸善", "time": "(二) 14:20–17:20", "room": "資105", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U3940", "code": "922 U3940", "cls": "", "prefix": "922", "group": "資訊學群", "name": "機器學習特論", "teacher": "林智仁", "time": "(一) 10:20–13:10", "room": "資102", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "922 U4140", "code": "922 U4140", "cls": "", "prefix": "922", "group": "資訊學群", "name": "虛擬機器", "teacher": "黎士瑋", "time": "(四) 14:20–17:20", "room": "資107", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4370", "code": "922 U4370", "cls": "", "prefix": "922", "group": "資訊學群", "name": "區塊鏈與數據分析", "teacher": "廖世偉", "time": "(一) 8:10–19:15", "room": "資102", "days": [1], "slots": [[1, 0], [1, 9], [1, 10]], "blocks": [{"day": 1, "start": 0, "end": 0, "periods": ["1"]}, {"day": 1, "start": 9, "end": 10, "periods": ["X", "A"]}]}, {"id": "922 U4410", "code": "922 U4410", "cls": "", "prefix": "922", "group": "資訊學群", "name": "金融科技導論", "teacher": "廖世偉", "time": "(一) 19:20–22:00", "room": "資102", "days": [1], "slots": [[1, 11], [1, 12], [1, 13]], "blocks": [{"day": 1, "start": 11, "end": 13, "periods": ["B", "C", "D"]}]}, {"id": "922 U4420", "code": "922 U4420", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高等深度學習", "teacher": "陳縕儂", "time": "(四) 9:10–12:10", "room": "資111", "days": [4], "slots": [[4, 1], [4, 2], [4, 3]], "blocks": [{"day": 4, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U4430", "code": "922 U4430", "cls": "", "prefix": "922", "group": "資訊學群", "name": "分散式機器學習系統", "teacher": "周承復", "time": "(一) 14:20–17:20", "room": "資107", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4460", "code": "922 U4460", "cls": "", "prefix": "922", "group": "資訊學群", "name": "感知運算", "teacher": "徐宏民", "time": "(一) 14:20–17:20", "room": "資111", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4490", "code": "922 U4490", "cls": "", "prefix": "922", "group": "資訊學群", "name": "智慧型汽車導論", "teacher": "林忠緯", "time": "(一) 13:20–16:20", "room": "資103", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U4500", "code": "922 U4500", "cls": "", "prefix": "922", "group": "資訊學群", "name": "最佳化演算法", "teacher": "李彥寰", "time": "(二) 14:20–17:20", "room": "資107", "days": [2], "slots": [[2, 6], [2, 7], [2, 8]], "blocks": [{"day": 2, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U4550", "code": "922 U4550", "cls": "", "prefix": "922", "group": "資訊學群", "name": "預測、學習、與賽局", "teacher": "尤利安", "time": "(二) 10:20–13:10", "room": "資111", "days": [2], "slots": [[2, 2], [2, 3], [2, 4]], "blocks": [{"day": 2, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "922 U4620", "code": "922 U4620", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高效能巨量資料與人工智慧系統", "teacher": "洪士灝", "time": "(一) 13:20–16:20", "room": "資101", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U4650", "code": "922 U4650", "cls": "", "prefix": "922", "group": "資訊學群", "name": "科技英文寫作", "teacher": "朱浩華", "time": "(二) 13:20–15:10", "room": "資310", "days": [2], "slots": [[2, 5], [2, 6]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "922 U4910", "code": "922 U4910", "cls": "", "prefix": "922", "group": "資訊學群", "name": "業界視角下的資訊安全", "teacher": "周存貹", "time": "(五) 14:20–16:20", "room": "資105", "days": [5], "slots": [[5, 6], [5, 7]], "blocks": [{"day": 5, "start": 6, "end": 7, "periods": ["7", "8"]}]}, {"id": "922 U4960", "code": "922 U4960", "cls": "", "prefix": "922", "group": "資訊學群", "name": "深度強化學習", "teacher": "李濬屹", "time": "(一) 9:10–12:10", "room": "資104", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "922 U4970", "code": "922 U4970", "cls": "", "prefix": "922", "group": "資訊學群", "name": "具形視覺", "teacher": "柯宗瑋", "time": "(一) 13:20–16:20", "room": "資104", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "922 U4980", "code": "922 U4980", "cls": "", "prefix": "922", "group": "資訊學群", "name": "高等資料結構", "teacher": "黃上恩", "time": "(一) 14:20–17:20", "room": "資102", "days": [1], "slots": [[1, 6], [1, 7], [1, 8]], "blocks": [{"day": 1, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "922 U5120", "code": "922 U5120", "cls": "", "prefix": "922", "group": "資訊學群", "name": "人工智慧運算架構", "teacher": "梁伯嵩", "time": "單週 (五) 19:20–21:05", "room": "資103", "days": [5], "slots": [[5, 11], [5, 12]], "blocks": [{"day": 5, "start": 11, "end": 12, "periods": ["B", "C"]}]}, {"id": "922 U5130", "code": "922 U5130", "cls": "", "prefix": "922", "group": "資訊學群", "name": "系統架構師的維運與效能", "teacher": "黃泰一", "time": "(一) 10:20–13:10", "room": "資310", "days": [1], "slots": [[1, 2], [1, 3], [1, 4]], "blocks": [{"day": 1, "start": 2, "end": 4, "periods": ["3", "4", "5"]}]}, {"id": "944 U0160", "code": "944 U0160", "cls": "", "prefix": "944", "group": "資訊學群", "name": "去中心化應用程式之設計實務", "teacher": "葛如鈞", "time": "(三) 14:20–17:20", "room": "資102", "days": [3], "slots": [[3, 6], [3, 7], [3, 8]], "blocks": [{"day": 3, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "944 U0170", "code": "944 U0170", "cls": "", "prefix": "944", "group": "資訊學群", "name": "科技劇場", "teacher": "林經堯", "time": "(一) 18:25–21:05", "room": "資104", "days": [1], "slots": [[1, 10], [1, 11], [1, 12]], "blocks": [{"day": 1, "start": 10, "end": 12, "periods": ["A", "B", "C"]}]}, {"id": "221 M3120", "code": "221 M3120", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "代數二", "teacher": "余正道", "time": "(三) 13:20–15:10、(五) 13:20–16:20", "room": "天數101", "days": [3, 5], "slots": [[3, 5], [3, 6], [5, 5], [5, 6], [5, 7]], "blocks": [{"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U0340", "code": "221 U0340", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "偏微分方程式二", "teacher": "林太家", "time": "(二) 10:20–12:10、(四) 13:20–14:10", "room": "天數201", "days": [2, 4], "slots": [[2, 2], [2, 3], [4, 5]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 4, "start": 5, "end": 5, "periods": ["6"]}]}, {"id": "221 U2880", "code": "221 U2880", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "實分析二", "teacher": "阮文先", "time": "(一) 10:20–12:10、(三) 10:20–12:10", "room": "天數201", "days": [1, 3], "slots": [[1, 2], [1, 3], [3, 2], [3, 3]], "blocks": [{"day": 1, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 3, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U2940", "code": "221 U2940", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "微分幾何二", "teacher": "蔡忠潤", "time": "(三) 13:20–15:10、(五) 10:20–12:10", "room": "天數102 (三)、天數101 (五)", "days": [3, 5], "slots": [[3, 5], [3, 6], [5, 2], [5, 3]], "blocks": [{"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 5, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U3420", "code": "221 U3420", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "機率論二", "teacher": "林偉傑", "time": "(二) 13:20–15:10、(四) 14:20–15:10", "room": "天數102", "days": [2, 4], "slots": [[2, 5], [2, 6], [4, 6]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 4, "start": 6, "end": 6, "periods": ["7"]}]}, {"id": "221 U3860_01", "code": "221 U3860", "cls": "01", "prefix": "221", "group": "數學系及應數所", "name": "專題演講二", "teacher": "何歐立", "time": "(一) 13:20–15:10", "room": "天數202", "days": [1], "slots": [[1, 5], [1, 6]], "blocks": [{"day": 1, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U4740", "code": "221 U4740", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "密碼學", "teacher": "陳君明", "time": "(二) 15:30–18:20", "room": "新102", "days": [2], "slots": [[2, 7], [2, 8], [2, 9]], "blocks": [{"day": 2, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "221 U6130", "code": "221 U6130", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "數學建模", "teacher": "王振男", "time": "(一) 10:20–16:20", "room": "天數305", "days": [1], "slots": [[1, 2], [1, 3], [1, 7]], "blocks": [{"day": 1, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 1, "start": 7, "end": 7, "periods": ["8"]}]}, {"id": "221 U6550", "code": "221 U6550", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "分析二", "teacher": "蕭欽玉", "time": "(二) 9:10–12:10、(四) 10:20–12:10", "room": "天數102", "days": [2, 4], "slots": [[2, 1], [2, 2], [2, 3], [4, 2], [4, 3]], "blocks": [{"day": 2, "start": 1, "end": 3, "periods": ["2", "3", "4"]}, {"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U6940", "code": "221 U6940", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "大數據理論及實務應用", "teacher": "林大溢", "time": "(三) 9:10–12:10", "room": "天數102", "days": [3], "slots": [[3, 1], [3, 2], [3, 3]], "blocks": [{"day": 3, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "221 U8010", "code": "221 U8010", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "隨機微積分", "teacher": "黃啟瑞", "time": "(五) 13:20–16:20", "room": "天數304", "days": [5], "slots": [[5, 5], [5, 6], [5, 7]], "blocks": [{"day": 5, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U8730", "code": "221 U8730", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "因果推論", "teacher": "黃彥棕", "time": "(二) 10:20–12:10、(四) 10:20–11:10", "room": "天數302", "days": [2, 4], "slots": [[2, 2], [2, 3], [4, 2]], "blocks": [{"day": 2, "start": 2, "end": 3, "periods": ["3", "4"]}, {"day": 4, "start": 2, "end": 2, "periods": ["3"]}]}, {"id": "221 U8770", "code": "221 U8770", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "數學沙龍與生涯探索", "teacher": "夏俊雄", "time": "(三) 15:30–17:20", "room": "天數202", "days": [3], "slots": [[3, 7], [3, 8]], "blocks": [{"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "221 U8940", "code": "221 U8940", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "深度學習之數學基礎", "teacher": "黃文良", "time": "(四) 14:20–17:20", "room": "天數302", "days": [4], "slots": [[4, 6], [4, 7], [4, 8]], "blocks": [{"day": 4, "start": 6, "end": 8, "periods": ["7", "8", "9"]}]}, {"id": "221 U9250", "code": "221 U9250", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "複分析II", "teacher": "莊武諺", "time": "(二) 13:20–15:10、(四) 13:20–15:10", "room": "天數304", "days": [2, 4], "slots": [[2, 5], [2, 6], [4, 5], [4, 6]], "blocks": [{"day": 2, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 4, "start": 5, "end": 6, "periods": ["6", "7"]}]}, {"id": "221 U9690", "code": "221 U9690", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "幾何有理多樣體", "teacher": "林學庸", "time": "(五) 9:10–12:10", "room": "天數302", "days": [5], "slots": [[5, 1], [5, 2], [5, 3]], "blocks": [{"day": 5, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "221 U9830", "code": "221 U9830", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "多重zeta值的多元面向", "teacher": "佐藤信夫", "time": "(五) 15:30–18:20", "room": "天數305", "days": [5], "slots": [[5, 7], [5, 8], [5, 9]], "blocks": [{"day": 5, "start": 7, "end": 9, "periods": ["8", "9", "X"]}]}, {"id": "221 U9840", "code": "221 U9840", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "變分法", "teacher": "夏俊雄", "time": "(二) 15:30–17:20、(四) 10:20–12:10", "room": "天數201", "days": [2, 4], "slots": [[2, 7], [2, 8], [4, 2], [4, 3]], "blocks": [{"day": 2, "start": 7, "end": 8, "periods": ["8", "9"]}, {"day": 4, "start": 2, "end": 3, "periods": ["3", "4"]}]}, {"id": "221 U9850", "code": "221 U9850", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "自守表示理論導論", "teacher": "大井雅雄", "time": "(一) 9:10–12:10", "room": "天數302", "days": [1], "slots": [[1, 1], [1, 2], [1, 3]], "blocks": [{"day": 1, "start": 1, "end": 3, "periods": ["2", "3", "4"]}]}, {"id": "221 U9860", "code": "221 U9860", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "上同調理論導論和算術應用", "teacher": "謝銘倫", "time": "(一) 13:20–16:20", "room": "天數201", "days": [1], "slots": [[1, 5], [1, 6], [1, 7]], "blocks": [{"day": 1, "start": 5, "end": 7, "periods": ["6", "7", "8"]}]}, {"id": "221 U9870", "code": "221 U9870", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "最優傳輸導論", "teacher": "林朝明", "time": "(三) 15:30–17:20、(五) 15:30–17:20", "room": "天數302", "days": [3, 5], "slots": [[3, 7], [3, 8], [5, 7], [5, 8]], "blocks": [{"day": 3, "start": 7, "end": 8, "periods": ["8", "9"]}, {"day": 5, "start": 7, "end": 8, "periods": ["8", "9"]}]}, {"id": "221 U9890", "code": "221 U9890", "cls": "", "prefix": "221", "group": "數學系及應數所", "name": "近世代數-交換代數", "teacher": "李庭諭", "time": "(三) 13:20–15:10、(五) 13:20–15:10", "room": "天數305", "days": [3, 5], "slots": [[3, 5], [3, 6], [5, 5], [5, 6]], "blocks": [{"day": 3, "start": 5, "end": 6, "periods": ["6", "7"]}, {"day": 5, "start": 5, "end": 6, "periods": ["6", "7"]}]}]};
+const STORAGE_KEY = "ntu_1152_scheduler_v1";
+
+const state = {
+  term: "115-2",
+  selectedByTerm: { "115-1": [], "115-2": [] },
+  customByTerm: { "115-1": [], "115-2": [] },
+  group: "ALL",
+  prefix: "ALL",
+  dayFilter: null,
+  slotFilter: null, // { day, periodIdx }
+  query: "",
+  hideConflict: false,
+  onlySelected: false,
+  hoverCourseId: null,
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.term && COURSES_BY_TERM[saved.term]) state.term = saved.term;
+    if (saved.selectedByTerm) {
+      state.selectedByTerm = { "115-1": [], "115-2": [], ...saved.selectedByTerm };
+    } else if (Array.isArray(saved.selected)) {
+      state.selectedByTerm["115-2"] = saved.selected;
+    } else if (saved.plans) {
+      const active = (saved.plan && saved.plans[saved.plan]) ? saved.plans[saved.plan] : saved.plans.A;
+      if (Array.isArray(active)) state.selectedByTerm["115-2"] = active;
+    }
+    if (saved.customByTerm) {
+      state.customByTerm = { "115-1": [], "115-2": [], ...saved.customByTerm };
+    } else if (Array.isArray(saved.customCourses)) {
+      state.customByTerm["115-2"] = saved.customCourses;
+    }
+  } catch (e) { console.warn("Failed to load state", e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      term: state.term,
+      selectedByTerm: state.selectedByTerm,
+      customByTerm: state.customByTerm,
+    }));
+  } catch (e) { console.warn("Failed to save state", e); }
+}
+
+function termBaseCourses() {
+  return COURSES_BY_TERM[state.term] || [];
+}
+
+function allCourses() {
+  return [...(state.customByTerm[state.term] || []), ...termBaseCourses()];
+}
+
+function courseById(id) {
+  return allCourses().find(c => c.id === id);
+}
+
+function selectedIds() {
+  if (!state.selectedByTerm[state.term]) state.selectedByTerm[state.term] = [];
+  return state.selectedByTerm[state.term];
+}
+
+function selectedCourses() {
+  const ids = new Set(selectedIds());
+  return allCourses().filter(c => ids.has(c.id));
+}
+
+function groupClass(group) {
+  switch (group) {
+    case "資料學程": return "g-data";
+    case "電機學群": return "g-ee";
+    case "資訊學群": return "g-cs";
+    case "數學系及應數所": return "g-math";
+    default: return "g-custom";
+  }
+}
+
+function slotKey(d, p) { return `${d}-${p}`; }
+
+function buildOccupancy(excludeId = null) {
+  const occ = new Map();
+  for (const c of selectedCourses()) {
+    if (c.id === excludeId) continue;
+    for (const [d, p] of c.slots) {
+      const k = slotKey(d, p);
+      if (!occ.has(k)) occ.set(k, []);
+      occ.get(k).push(c);
+    }
+  }
+  return occ;
+}
+
+function getConflictsFor(course, occ) {
+  const set = new Map();
+  for (const [d, p] of course.slots) {
+    const list = occ.get(slotKey(d, p));
+    if (list) {
+      for (const other of list) {
+        if (other.id !== course.id) set.set(other.id, other);
+      }
+    }
+  }
+  return [...set.values()];
+}
+
+function visiblePeriodCount() {
+  return PERIODS.length;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function toggleCourse(id) {
+  const list = selectedIds();
+  const idx = list.indexOf(id);
+  const c = courseById(id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast(`已移除：${c ? c.name : id}`);
+  } else {
+    const occ = buildOccupancy();
+    const conflicts = c ? getConflictsFor(c, occ) : [];
+    list.push(id);
+    if (conflicts.length) {
+      showToast(`已加入（注意與 ${conflicts.map(x => x.name).join("、")} 衝堂）`);
+    } else {
+      showToast(`已加入：${c ? c.name : id}`);
+    }
+  }
+  saveState();
+  renderAll();
+}
+
+function renderTimetable() {
+  const body = document.getElementById("timetableBody");
+  const pCount = visiblePeriodCount();
+  const rowH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--row-h")) || 52;
+  const occAll = buildOccupancy();
+
+  // Time column
+  let html = `<div class="time-column">`;
+  for (let p = 0; p < pCount; p++) {
+    const info = PERIODS[p];
+    const cls = ["time-slot-label", info.lunch ? "lunch-sep" : "", info.evening ? "evening-row" : ""].join(" ");
+    html += `
+      <div class="${cls}">
+        <span class="p-code">${info.key === "X" ? "10" : info.key}</span>
+        <span class="p-clock">${info.start}</span>
+      </div>`;
+  }
+  html += `</div>`;
+
+  // Compute blocks per day and overlap layout (lane assignment)
+  const blocksByDay = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+  for (const c of selectedCourses()) {
+    for (const blk of c.blocks) {
+      if (blk.day >= 1 && blk.day <= 5) {
+        blocksByDay[blk.day].push({ course: c, start: blk.start, end: blk.end });
+      }
+    }
+  }
+
+  const hoverCourse = state.hoverCourseId ? courseById(state.hoverCourseId) : null;
+  const hoverAlreadySelected = hoverCourse && selectedIds().includes(hoverCourse.id);
+
+  for (let d = 1; d <= 5; d++) {
+    html += `<div class="day-column" data-day="${d}">`;
+    for (let p = 0; p < pCount; p++) {
+      const info = PERIODS[p];
+      const isSlotSel = state.slotFilter && state.slotFilter.day === d && state.slotFilter.periodIdx === p;
+      const cls = [
+        "grid-cell",
+        info.lunch ? "lunch-sep" : "",
+        info.evening ? "evening-row" : "",
+        isSlotSel ? "slot-selected" : "",
+      ].join(" ");
+      html += `<div class="${cls}" data-day="${d}" data-period="${p}"></div>`;
+    }
+
+    // Assign lanes for overlapping blocks in this day
+    const dayBlocks = blocksByDay[d].sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    // Group connected overlapping clusters
+    const clusters = [];
+    for (const b of dayBlocks) {
+      let placed = false;
+      for (const cl of clusters) {
+        if (cl.some(x => x.start <= b.end && b.start <= x.end)) {
+          cl.push(b);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) clusters.push([b]);
+    }
+
+    for (const cl of clusters) {
+      const lanes = [];
+      for (const b of cl) {
+        let laneIdx = lanes.findIndex(lane => lane.every(x => x.end < b.start || x.start > b.end));
+        if (laneIdx === -1) {
+          laneIdx = lanes.length;
+          lanes.push([]);
+        }
+        lanes[laneIdx].push(b);
+        b._lane = laneIdx;
+      }
+      const totalLanes = lanes.length;
+      for (const b of cl) {
+        const top = b.start * rowH + 2;
+        const height = (b.end - b.start + 1) * rowH - 4;
+        const widthPct = 100 / totalLanes;
+        const leftPct = b._lane * widthPct;
+        const isConflict = totalLanes > 1;
+        const c = b.course;
+        const clsText = c.cls ? ` (${c.cls})` : "";
+        html += `
+          <div class="course-block ${groupClass(c.group)} ${isConflict ? "conflict" : ""}"
+               data-id="${escHtml(c.id)}"
+               style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px);"
+               title="${escHtml(c.name)}｜${escHtml(c.code)}${clsText}｜${escHtml(c.teacher)}｜${escHtml(c.room)}｜${escHtml(c.time)}">
+            <div class="cb-top">
+              <div class="cb-title">${escHtml(c.name)}</div>
+              <button class="cb-remove" data-remove="${escHtml(c.id)}" title="從課表移除">×</button>
+            </div>
+            <div class="cb-meta">${escHtml(c.teacher)}${c.room ? " · " + escHtml(c.room) : ""}</div>
+            ${(b.end - b.start + 1) >= 2 ? `<div class="cb-code">${escHtml(c.code)}${clsText}</div>` : ""}
+            ${isConflict ? `<span class="cb-conflict-tag">衝堂</span>` : ""}
+          </div>`;
+      }
+    }
+
+    // Hover preview ghost
+    if (hoverCourse && !hoverAlreadySelected) {
+      const hConflicts = getConflictsFor(hoverCourse, occAll);
+      for (const blk of hoverCourse.blocks) {
+        if (blk.day !== d) continue;
+        if (blk.start >= pCount) continue;
+        const top = blk.start * rowH + 2;
+        const height = (Math.min(blk.end, pCount - 1) - blk.start + 1) * rowH - 4;
+        html += `
+          <div class="preview-block ${hConflicts.length ? "conflict" : ""}" style="top:${top}px;height:${height}px;">
+            <div class="cb-title">${escHtml(hoverCourse.name)}</div>
+            <div class="cb-meta">${hConflicts.length ? "⚠ 與已選課程衝堂" : "點擊右側加入"}</div>
+          </div>`;
+      }
+    }
+
+    html += `</div>`;
+  }
+
+  body.innerHTML = html;
+
+  // Bind grid cell click (filter courses by slot)
+  body.querySelectorAll(".grid-cell").forEach(cell => {
+    cell.addEventListener("click", () => {
+      const day = Number(cell.dataset.day);
+      const periodIdx = Number(cell.dataset.period);
+      if (state.slotFilter && state.slotFilter.day === day && state.slotFilter.periodIdx === periodIdx) {
+        state.slotFilter = null;
+      } else {
+        state.slotFilter = { day, periodIdx };
+      }
+      renderAll();
+    });
+  });
+
+  // Bind remove buttons on blocks
+  body.querySelectorAll(".cb-remove").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCourse(btn.dataset.remove);
+    });
+  });
+}
+
+function renderCourseList() {
+  const occ = buildOccupancy();
+  const selSet = new Set(selectedIds());
+  const q = state.query.trim().toLowerCase();
+
+  let items = allCourses().filter(c => {
+    if (state.onlySelected && !selSet.has(c.id)) return false;
+    if (state.group !== "ALL" && c.group !== state.group) return false;
+    if (state.prefix !== "ALL" && c.prefix !== state.prefix) return false;
+    if (state.dayFilter && !c.days.includes(state.dayFilter)) return false;
+    if (state.slotFilter) {
+      const hit = c.slots.some(([d, p]) => d === state.slotFilter.day && p === state.slotFilter.periodIdx);
+      if (!hit) return false;
+    }
+    if (q) {
+      const hay = `${c.name} ${c.code} ${c.cls} ${c.teacher} ${c.room} ${c.group} ${c.time}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (state.hideConflict && !selSet.has(c.id)) {
+      if (getConflictsFor(c, occ).length > 0) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("matchCount").textContent = `顯示 ${items.length} 門`;
+
+  const banner = document.getElementById("slotBanner");
+  if (state.slotFilter) {
+    const pInfo = PERIODS[state.slotFilter.periodIdx];
+    document.getElementById("slotBannerText").textContent =
+      `時段篩選：${DAY_NAMES[state.slotFilter.day]} ${pInfo.label}（${pInfo.start}–${pInfo.end}）`;
+    banner.classList.add("show");
+  } else {
+    banner.classList.remove("show");
+  }
+
+  const listEl = document.getElementById("courseList");
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state">沒有符合條件的課程。<br/>試著清除關鍵字、取消「隱藏衝堂」或清除時段篩選。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map(c => {
+    const isSel = selSet.has(c.id);
+    const conflicts = isSel ? [] : getConflictsFor(c, occ);
+    const hasConflict = conflicts.length > 0;
+    const clsBadge = c.cls ? ` 班次 ${c.cls}` : "";
+    const btnCls = isSel ? "add-btn added" : (hasConflict ? "add-btn conflict-add" : "add-btn");
+    const btnText = isSel ? "✓ 已選" : (hasConflict ? "衝堂加入" : "＋ 加入");
+    return `
+      <div class="course-item ${isSel ? "selected" : ""} ${hasConflict ? "has-conflict" : ""}" data-id="${escHtml(c.id)}">
+        <div class="ci-head">
+          <div class="ci-title-wrap">
+            <div class="ci-title">${escHtml(c.name)}</div>
+            <div class="ci-sub">
+              <span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span>
+              <span class="ci-code">${escHtml(c.code)}${escHtml(clsBadge)}</span>
+              ${hasConflict ? `<span class="tag conflict-tag">衝堂：${escHtml(conflicts.map(x => x.name).join("、"))}</span>` : ""}
+            </div>
+          </div>
+          <button class="${btnCls}" data-toggle="${escHtml(c.id)}">${btnText}</button>
+        </div>
+        <div class="ci-details">
+          <span>👤 ${escHtml(c.teacher || "—")}</span>
+          <span>🕒 ${escHtml(c.time)}</span>
+          ${c.room ? `<span>📍 ${escHtml(c.room)}</span>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => toggleCourse(btn.dataset.toggle));
+  });
+
+  listEl.querySelectorAll(".course-item").forEach(el => {
+    el.addEventListener("mouseenter", () => {
+      const id = el.dataset.id;
+      if (state.hoverCourseId !== id) {
+        state.hoverCourseId = id;
+        renderTimetable();
+      }
+    });
+    el.addEventListener("mouseleave", () => {
+      if (state.hoverCourseId !== null) {
+        state.hoverCourseId = null;
+        renderTimetable();
+      }
+    });
+  });
+}
+
+function renderSummaryAndStats() {
+  const selected = selectedCourses();
+  document.getElementById("statCourses").textContent = selected.length;
+
+  const wrap = document.getElementById("selectedTableWrap");
+  if (!selected.length) {
+    wrap.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:6px 0;">尚未加入任何課程。可從右側搜尋加入，或直接點選上方週一～週五空格找該時段課程。</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table class="selected-table">
+      <thead>
+        <tr>
+          <th>課號</th>
+          <th>課名</th>
+          <th>學群</th>
+          <th>時間</th>
+          <th>授課老師</th>
+          <th>教室</th>
+          <th class="no-print" style="width:52px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${selected.map(c => `
+          <tr>
+            <td style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;">${escHtml(c.code)}${c.cls ? ` (${escHtml(c.cls)})` : ""}</td>
+            <td style="font-weight:600;">${escHtml(c.name)}</td>
+            <td><span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span></td>
+            <td style="white-space:nowrap;">${escHtml(c.time)}</td>
+            <td style="white-space:nowrap;">${escHtml(c.teacher)}</td>
+            <td style="white-space:nowrap;">${escHtml(c.room)}</td>
+            <td class="no-print"><button class="btn danger-ghost" style="padding:2px 7px;font-size:11.5px;" data-unselect="${escHtml(c.id)}">移除</button></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>`;
+
+  wrap.querySelectorAll("[data-unselect]").forEach(btn => {
+    btn.addEventListener("click", () => toggleCourse(btn.dataset.unselect));
+  });
+}
+
+function updateTermUI() {
+  const base = termBaseCourses();
+  document.getElementById("brandSubtitle").textContent =
+    `資料學程・電機・資訊・數學（${state.term} 共 ${base.length} 門課）`;
+  const counts = { ALL: base.length, "資料學程": 0, "電機學群": 0, "資訊學群": 0, "數學系及應數所": 0 };
+  for (const c of base) {
+    if (counts[c.group] !== undefined) counts[c.group]++;
+  }
+  const labels = { ALL: "全部", "資料學程": "資料", "電機學群": "電機", "資訊學群": "資訊", "數學系及應數所": "數學" };
+  document.querySelectorAll("#groupChips .chip").forEach(chip => {
+    const g = chip.dataset.group;
+    chip.textContent = `${labels[g]} (${counts[g] ?? 0})`;
+  });
+  document.querySelectorAll(".term-tab").forEach(tab => {
+    tab.classList.toggle("active", tab.dataset.term === state.term);
+  });
+}
+
+function renderAll() {
+  updateTermUI();
+  renderTimetable();
+  renderCourseList();
+  renderSummaryAndStats();
+}
+
+// Wire controls
+document.querySelectorAll(".term-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    if (state.term === tab.dataset.term) return;
+    state.term = tab.dataset.term;
+    state.slotFilter = null;
+    state.hoverCourseId = null;
+    saveState();
+    renderAll();
+    showToast(`已切換至 ${state.term} 學期`);
+  });
+});
+
+document.querySelectorAll("#groupChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    state.group = chip.dataset.group;
+    document.querySelectorAll("#groupChips .chip").forEach(c => c.classList.toggle("active", c === chip));
+    renderCourseList();
+  });
+});
+
+document.getElementById("prefixSelect").addEventListener("change", (e) => {
+  state.prefix = e.target.value;
+  renderCourseList();
+});
+
+document.querySelectorAll("#dayButtons .day-mini").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const d = Number(btn.dataset.day);
+    state.dayFilter = state.dayFilter === d ? null : d;
+    document.querySelectorAll("#dayButtons .day-mini").forEach(b => b.classList.toggle("active", Number(b.dataset.day) === state.dayFilter));
+    renderCourseList();
+  });
+});
+
+const searchInput = document.getElementById("searchInput");
+const btnClearSearch = document.getElementById("btnClearSearch");
+searchInput.addEventListener("input", () => {
+  state.query = searchInput.value;
+  btnClearSearch.classList.toggle("show", state.query.length > 0);
+  renderCourseList();
+});
+btnClearSearch.addEventListener("click", () => {
+  state.query = "";
+  searchInput.value = "";
+  btnClearSearch.classList.remove("show");
+  renderCourseList();
+});
+
+document.getElementById("chkHideConflict").addEventListener("change", (e) => {
+  state.hideConflict = e.target.checked;
+  renderCourseList();
+});
+document.getElementById("chkOnlySelected").addEventListener("change", (e) => {
+  state.onlySelected = e.target.checked;
+  renderCourseList();
+});
+
+document.getElementById("btnClearSlot").addEventListener("click", () => {
+  state.slotFilter = null;
+  renderAll();
+});
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  if (!selectedIds().length) return showToast("目前沒有已選課程");
+  if (!confirm(`確定要清空 ${state.term} 所有已選課程嗎？`)) return;
+  state.selectedByTerm[state.term] = [];
+  saveState();
+  renderAll();
+  showToast(`已清空 ${state.term} 課表`);
+});
+
+document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+// Custom course modal
+const modal = document.getElementById("customModal");
+const custStart = document.getElementById("custStart");
+const custEnd = document.getElementById("custEnd");
+PERIODS.forEach((p, idx) => {
+  const opt = `<option value="${idx}">${p.label}（${p.start}–${p.end}）</option>`;
+  custStart.insertAdjacentHTML("beforeend", opt);
+  custEnd.insertAdjacentHTML("beforeend", opt);
+});
+custStart.value = "1";
+custEnd.value = "3";
+
+document.getElementById("btnAddCustom").addEventListener("click", () => {
+  modal.classList.add("open");
+  document.getElementById("custName").focus();
+});
+document.getElementById("btnCancelCustom").addEventListener("click", () => modal.classList.remove("open"));
+modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+document.getElementById("btnSaveCustom").addEventListener("click", () => {
+  const name = document.getElementById("custName").value.trim();
+  if (!name) return showToast("請輸入課程或活動名稱");
+  const code = document.getElementById("custCode").value.trim() || "CUSTOM";
+  const room = document.getElementById("custRoom").value.trim();
+  const day = Number(document.getElementById("custDay").value);
+  let s = Number(custStart.value);
+  let e = Number(custEnd.value);
+  if (e < s) [s, e] = [e, s];
+
+  const slots = [];
+  const periods = [];
+  for (let i = s; i <= e; i++) {
+    slots.push([day, i]);
+    periods.push(PERIODS[i].key);
+  }
+  const dayShort = ["", "一", "二", "三", "四", "五"][day];
+  const timeStr = `(${dayShort}) ${PERIODS[s].start}–${PERIODS[e].end}`;
+  const id = `CUSTOM_${Date.now()}`;
+  const obj = {
+    id,
+    code,
+    cls: "",
+    prefix: "CUSTOM",
+    group: "自訂",
+    name,
+    teacher: "自訂",
+    time: timeStr,
+    room,
+    days: [day],
+    slots,
+    blocks: [{ day, start: s, end: e, periods }],
+  };
+  if (!state.customByTerm[state.term]) state.customByTerm[state.term] = [];
+  state.customByTerm[state.term].unshift(obj);
+  selectedIds().push(id);
+  saveState();
+  modal.classList.remove("open");
+  document.getElementById("custName").value = "";
+  document.getElementById("custCode").value = "";
+  document.getElementById("custRoom").value = "";
+  renderAll();
+  showToast(`已新增自訂時段：${name}`);
+});
+
+// Init
+loadState();
+renderAll();
+</script>
+</body>
+</html>
