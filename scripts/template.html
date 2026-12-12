@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NTU 排課助手</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-subtle: #f9fafb;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #111827;
+    --text-muted: #6b7280;
+    --text-light: #9ca3af;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --row-h: 52px;
+
+    /* Group colors */
+    --g-data-bg: #f3efff;
+    --g-data-border: #7c3aed;
+    --g-data-text: #4c1d95;
+
+    --g-ee-bg: #eef5ff;
+    --g-ee-border: #2563eb;
+    --g-ee-text: #1e3a8a;
+
+    --g-cs-bg: #ecfdf5;
+    --g-cs-border: #059669;
+    --g-cs-text: #065f46;
+
+    --g-math-bg: #fffbeb;
+    --g-math-border: #d97706;
+    --g-math-text: #78350f;
+
+    --g-custom-bg: #f1f5f9;
+    --g-custom-border: #475569;
+    --g-custom-text: #1e293b;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+  .term-tabs {
+    display: inline-flex;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .term-tab {
+    border: none;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .term-tab.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .stats-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .stats-pill strong { color: var(--text); font-weight: 700; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+  .btn.primary {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+  .btn.primary:hover { background: #1f2937; }
+  .btn.danger-ghost { color: var(--danger); }
+  .btn.danger-ghost:hover { background: var(--danger-soft); border-color: #fecaca; }
+  .btn.active-toggle {
+    background: var(--accent-soft);
+    border-color: #93c5fd;
+    color: var(--accent);
+  }
+
+  /* Main split workspace */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 410px;
+    gap: 16px;
+    padding: 16px 20px 24px;
+    max-width: 1680px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* Left: Timetable Card */
+  .timetable-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .timetable-toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--surface-subtle);
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .timetable-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .grid-scroll {
+    overflow-x: auto;
+  }
+  .timetable {
+    min-width: 680px;
+    position: relative;
+  }
+  .tt-header {
+    display: grid;
+    grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--border);
+    background: #fcfcfd;
+  }
+  .tt-header-cell {
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    border-right: 1px solid var(--border);
+  }
+  .tt-header-cell:last-child { border-right: none; }
+  .tt-header-cell.time-col {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .tt-body {
+    display: grid;
+    grid-template-columns: 78px repeat(5, minmax(0, 1fr));
+    position: relative;
+  }
+  .time-column {
+    border-right: 1px solid var(--border);
+    background: #fcfcfd;
+  }
+  .time-slot-label {
+    height: var(--row-h);
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    line-height: 1.25;
+  }
+  .time-slot-label.lunch-sep {
+    border-top: 1px dashed #cbd5e1;
+  }
+  .time-slot-label.evening-row {
+    background: #f8fafc;
+  }
+  .p-code {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .p-clock {
+    font-size: 10.5px;
+    color: var(--text-light);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .day-column {
+    position: relative;
+    border-right: 1px solid var(--border);
+  }
+  .day-column:last-child { border-right: none; }
+
+  .grid-cell {
+    height: var(--row-h);
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
+  }
+  .grid-cell.lunch-sep { border-top: 1px dashed #e2e8f0; }
+  .grid-cell.evening-row { background: #fafbfc; }
+  .grid-cell:hover { background: #f0f7ff; }
+  .grid-cell:hover::after {
+    content: "點此找課";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: #93c5fd;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .grid-cell.slot-selected {
+    background: #dbeafe !important;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    z-index: 2;
+  }
+
+  /* Course blocks placed absolutely inside each day-column */
+  .course-block {
+    position: absolute;
+    border-radius: 8px;
+    padding: 5px 7px;
+    border-left: 3.5px solid var(--g-ee-border);
+    background: var(--g-ee-bg);
+    color: var(--g-ee-text);
+    overflow: hidden;
+    z-index: 5;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: transform 0.12s, box-shadow 0.12s;
+    cursor: pointer;
+    user-select: none;
+  }
+  .course-block:hover {
+    z-index: 12;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  }
+  .course-block.g-data { background: var(--g-data-bg); border-left-color: var(--g-data-border); color: var(--g-data-text); }
+  .course-block.g-ee { background: var(--g-ee-bg); border-left-color: var(--g-ee-border); color: var(--g-ee-text); }
+  .course-block.g-cs { background: var(--g-cs-bg); border-left-color: var(--g-cs-border); color: var(--g-cs-text); }
+  .course-block.g-math { background: var(--g-math-bg); border-left-color: var(--g-math-border); color: var(--g-math-text); }
+  .course-block.g-custom { background: var(--g-custom-bg); border-left-color: var(--g-custom-border); color: var(--g-custom-text); }
+  .course-block.conflict {
+    box-shadow: 0 0 0 1.5px var(--danger), 0 2px 6px rgba(220, 38, 38, 0.18);
+  }
+
+  .cb-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .cb-title {
+    font-weight: 700;
+    font-size: 12.5px;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cb-remove {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: none;
+    background: rgba(255,255,255,0.65);
+    color: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transition: opacity 0.12s, background 0.12s;
+  }
+  .course-block:hover .cb-remove { opacity: 1; }
+  .cb-remove:hover { background: #fff; color: var(--danger); }
+
+  .cb-meta {
+    font-size: 11px;
+    opacity: 0.85;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cb-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    opacity: 0.72;
+  }
+  .cb-conflict-tag {
+    display: inline-block;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    width: fit-content;
+    margin-top: 1px;
+  }
+
+  /* Hover preview ghost */
+  .preview-block {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    border-radius: 8px;
+    border: 2px dashed var(--accent);
+    background: rgba(37, 99, 235, 0.12);
+    color: #1e40af;
+    padding: 5px 7px;
+    z-index: 15;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: fadeIn 0.1s ease-out;
+  }
+  .preview-block.conflict {
+    border-color: var(--danger);
+    background: rgba(220, 38, 38, 0.15);
+    color: #991b1b;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Right Panel: Explorer */
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 96px);
+    position: sticky;
+    top: 72px;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background: var(--surface);
+  }
+  .search-wrap {
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 30px 8px 32px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13.5px;
+    outline: none;
+    background: var(--surface-subtle);
+    transition: all 0.15s;
+  }
+  .search-input:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-light);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--text-light);
+    cursor: pointer;
+    font-size: 14px;
+    display: none;
+  }
+  .search-clear.show { display: block; }
+
+  .pill-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip:hover { border-color: var(--border-strong); color: var(--text); }
+  .chip.active {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .select-sm {
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+  .day-mini-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .day-mini {
+    border: none;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    padding: 4px 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .day-mini:last-child { border-right: none; }
+  .day-mini.active { background: var(--accent); color: #fff; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+  }
+  .check-label input { accent-color: var(--accent); cursor: pointer; }
+
+  .slot-filter-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--accent-soft);
+    border: 1px solid #bfdbfe;
+    color: #1d4ed8;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .slot-filter-banner.show { display: flex; }
+  .slot-filter-banner button {
+    border: none;
+    background: transparent;
+    color: #1d4ed8;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .course-list {
+    overflow-y: auto;
+    padding: 10px 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+  .course-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: all 0.12s;
+  }
+  .course-item:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  }
+  .course-item.selected {
+    background: #f8fafc;
+    border-color: #94a3b8;
+  }
+  .course-item.has-conflict {
+    border-color: #fecaca;
+    background: #fffafa;
+  }
+  .ci-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ci-title-wrap { min-width: 0; }
+  .ci-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .ci-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.g-data { background: var(--g-data-bg); color: var(--g-data-text); }
+  .tag.g-ee { background: var(--g-ee-bg); color: var(--g-ee-text); }
+  .tag.g-cs { background: var(--g-cs-bg); color: var(--g-cs-text); }
+  .tag.g-math { background: var(--g-math-bg); color: var(--g-math-text); }
+  .tag.g-custom { background: var(--g-custom-bg); color: var(--g-custom-text); }
+  .tag.conflict-tag { background: var(--danger-soft); color: var(--danger); }
+
+  .ci-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text-muted);
+  }
+  .ci-details {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .add-btn {
+    flex-shrink: 0;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .add-btn:hover { background: var(--text); color: #fff; border-color: var(--text); }
+  .add-btn.added {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .add-btn.added:hover { background: #dc2626; border-color: #dc2626; }
+  .add-btn.conflict-add {
+    border-color: #fca5a5;
+    color: var(--danger);
+  }
+  .add-btn.conflict-add:hover { background: var(--danger); color: #fff; }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* Selected summary drawer below timetable */
+  .selected-summary {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .selected-summary h2 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .selected-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .selected-table th, .selected-table td {
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .selected-table th {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 12px;
+    background: var(--surface-subtle);
+  }
+  .selected-table tr:last-child td { border-bottom: none; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #111827;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 1120px) {
+    .workspace { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: 540px; }
+  }
+
+  /* Print */
+  @media print {
+    header.topbar, .sidebar, .timetable-toolbar, .cb-remove, .no-print { display: none !important; }
+    body { background: #fff; }
+    .workspace { display: block; padding: 0; }
+    .timetable-card, .selected-summary { box-shadow: none; border: 1px solid #cbd5e1; }
+    .course-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">NTU</div>
+    <div>
+      <h1>NTU 排課助手</h1>
+      <p id="brandSubtitle">資料學程・電機・資訊・數學（115-2 共 209 門課）</p>
+    </div>
+  </div>
+
+  <div class="term-tabs" role="tablist" aria-label="學期選擇">
+    <button class="term-tab" data-term="115-1">115-1</button>
+    <button class="term-tab active" data-term="115-2">115-2</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="stats-pill">
+      <span>已選 <strong id="statCourses">0</strong> 門</span>
+    </div>
+    <button class="btn" id="btnPrint">🖨 列印</button>
+    <button class="btn danger-ghost" id="btnClear">清空</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <div>
+    <section class="timetable-card">
+      <div class="timetable-toolbar">
+        <div class="legend">
+          <span class="legend-item"><i class="dot" style="background:var(--g-data-border)"></i>資料學程</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-ee-border)"></i>電機學群</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-cs-border)"></i>資訊學群</span>
+          <span class="legend-item"><i class="dot" style="background:var(--g-math-border)"></i>數學系及應數所</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="timetable-hint">💡 點空格找該時段課程・滑鼠移至課程可預覽</span>
+        </div>
+      </div>
+
+      <div class="grid-scroll">
+        <div class="timetable">
+          <div class="tt-header">
+            <div class="tt-header-cell time-col">節次</div>
+            <div class="tt-header-cell">週一</div>
+            <div class="tt-header-cell">週二</div>
+            <div class="tt-header-cell">週三</div>
+            <div class="tt-header-cell">週四</div>
+            <div class="tt-header-cell">週五</div>
+          </div>
+          <div class="tt-body" id="timetableBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="selected-summary">
+      <h2>
+        <span>已選課程明細</span>
+        <span style="font-size:12px;color:var(--text-muted);font-weight:500;" class="no-print">自動儲存於本機瀏覽器</span>
+      </h2>
+      <div id="selectedTableWrap"></div>
+    </section>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" class="search-input" placeholder="搜尋課名、課號、授課老師、教室..." autocomplete="off" />
+        <button id="btnClearSearch" class="search-clear" title="清除搜尋">✕</button>
+      </div>
+
+      <div class="pill-row" id="groupChips">
+        <button class="chip active" data-group="ALL">全部 (209)</button>
+        <button class="chip" data-group="資料學程">資料 (4)</button>
+        <button class="chip" data-group="電機學群">電機 (131)</button>
+        <button class="chip" data-group="資訊學群">資訊 (52)</button>
+        <button class="chip" data-group="數學系及應數所">數學 (22)</button>
+      </div>
+
+      <div class="filter-controls">
+        <select id="prefixSelect" class="select-sm" title="識別碼前綴">
+          <option value="ALL">所有識別碼前綴</option>
+          <option value="946">946 資料學程</option>
+          <option value="901">901 電機系</option>
+          <option value="921">921 電機所</option>
+          <option value="941">941 光電所 (OE)</option>
+          <option value="942">942 電信所 (CommE)</option>
+          <option value="943">943 電子所 (EEE)</option>
+          <option value="945">945 生醫電資 (BEBI)</option>
+          <option value="902">902 資工系</option>
+          <option value="922">922 資工所</option>
+          <option value="944">944 網媒所 (NM)</option>
+          <option value="221">221 數學所 (MATH)</option>
+        </select>
+
+        <div class="day-mini-group" id="dayButtons" title="依星期篩選">
+          <button class="day-mini" data-day="1">一</button>
+          <button class="day-mini" data-day="2">二</button>
+          <button class="day-mini" data-day="3">三</button>
+          <button class="day-mini" data-day="4">四</button>
+          <button class="day-mini" data-day="5">五</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div style="display:flex;gap:12px;">
+          <label class="check-label"><input type="checkbox" id="chkHideConflict" /> 隱藏衝堂</label>
+          <label class="check-label"><input type="checkbox" id="chkOnlySelected" /> 僅看已選</label>
+        </div>
+        <span id="matchCount">顯示 209 門</span>
+      </div>
+
+      <div class="slot-filter-banner" id="slotBanner">
+        <span id="slotBannerText"></span>
+        <button id="btnClearSlot">清除 ✕</button>
+      </div>
+    </div>
+
+    <div class="course-list" id="courseList"></div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PERIODS = [
+  { key: "1", label: "第 1 節", start: "08:10", end: "09:00", evening: false },
+  { key: "2", label: "第 2 節", start: "09:10", end: "10:00", evening: false },
+  { key: "3", label: "第 3 節", start: "10:20", end: "11:10", evening: false },
+  { key: "4", label: "第 4 節", start: "11:20", end: "12:10", evening: false },
+  { key: "5", label: "第 5 節", start: "12:20", end: "13:10", evening: false, lunch: true },
+  { key: "6", label: "第 6 節", start: "13:20", end: "14:10", evening: false },
+  { key: "7", label: "第 7 節", start: "14:20", end: "15:10", evening: false },
+  { key: "8", label: "第 8 節", start: "15:30", end: "16:20", evening: false },
+  { key: "9", label: "第 9 節", start: "16:30", end: "17:20", evening: false },
+  { key: "X", label: "第 10 節", start: "17:30", end: "18:20", evening: false },
+  { key: "A", label: "A 節", start: "18:25", end: "19:15", evening: true },
+  { key: "B", label: "B 節", start: "19:20", end: "20:10", evening: true },
+  { key: "C", label: "C 節", start: "20:15", end: "21:05", evening: true },
+  { key: "D", label: "D 節", start: "21:10", end: "22:00", evening: true },
+];
+
+const DAY_NAMES = ["", "週一", "週二", "週三", "週四", "週五"];
+const COURSES_BY_TERM = __COURSES_DATA__;
+const UPDATED_AT = "__UPDATED_AT__";
+const STORAGE_KEY = "ntu_1152_scheduler_v1";
+
+const state = {
+  term: "115-2",
+  selectedByTerm: { "115-1": [], "115-2": [] },
+  group: "ALL",
+  prefix: "ALL",
+  dayFilter: null,
+  slotFilter: null, // { day, periodIdx }
+  query: "",
+  hideConflict: false,
+  onlySelected: false,
+  hoverCourseId: null,
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.term && COURSES_BY_TERM[saved.term]) state.term = saved.term;
+    if (saved.selectedByTerm) {
+      state.selectedByTerm = { "115-1": [], "115-2": [], ...saved.selectedByTerm };
+    } else if (Array.isArray(saved.selected)) {
+      state.selectedByTerm["115-2"] = saved.selected;
+    } else if (saved.plans) {
+      const active = (saved.plan && saved.plans[saved.plan]) ? saved.plans[saved.plan] : saved.plans.A;
+      if (Array.isArray(active)) state.selectedByTerm["115-2"] = active;
+    }
+  } catch (e) { console.warn("Failed to load state", e); }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      term: state.term,
+      selectedByTerm: state.selectedByTerm,
+    }));
+  } catch (e) { console.warn("Failed to save state", e); }
+}
+
+function termBaseCourses() {
+  return COURSES_BY_TERM[state.term] || [];
+}
+
+function allCourses() {
+  return termBaseCourses();
+}
+
+function courseById(id) {
+  return allCourses().find(c => c.id === id);
+}
+
+function selectedIds() {
+  if (!state.selectedByTerm[state.term]) state.selectedByTerm[state.term] = [];
+  return state.selectedByTerm[state.term];
+}
+
+function selectedCourses() {
+  const ids = new Set(selectedIds());
+  return allCourses().filter(c => ids.has(c.id));
+}
+
+function groupClass(group) {
+  switch (group) {
+    case "資料學程": return "g-data";
+    case "電機學群": return "g-ee";
+    case "資訊學群": return "g-cs";
+    case "數學系及應數所": return "g-math";
+    default: return "g-custom";
+  }
+}
+
+function slotKey(d, p) { return `${d}-${p}`; }
+
+function buildOccupancy(excludeId = null) {
+  const occ = new Map();
+  for (const c of selectedCourses()) {
+    if (c.id === excludeId) continue;
+    for (const [d, p] of c.slots) {
+      const k = slotKey(d, p);
+      if (!occ.has(k)) occ.set(k, []);
+      occ.get(k).push(c);
+    }
+  }
+  return occ;
+}
+
+function getConflictsFor(course, occ) {
+  const set = new Map();
+  for (const [d, p] of course.slots) {
+    const list = occ.get(slotKey(d, p));
+    if (list) {
+      for (const other of list) {
+        if (other.id !== course.id) set.set(other.id, other);
+      }
+    }
+  }
+  return [...set.values()];
+}
+
+function visiblePeriodCount() {
+  return PERIODS.length;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function toggleCourse(id) {
+  const list = selectedIds();
+  const idx = list.indexOf(id);
+  const c = courseById(id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast(`已移除：${c ? c.name : id}`);
+  } else {
+    const occ = buildOccupancy();
+    const conflicts = c ? getConflictsFor(c, occ) : [];
+    list.push(id);
+    if (conflicts.length) {
+      showToast(`已加入（注意與 ${conflicts.map(x => x.name).join("、")} 衝堂）`);
+    } else {
+      showToast(`已加入：${c ? c.name : id}`);
+    }
+  }
+  saveState();
+  renderAll();
+}
+
+function renderTimetable() {
+  const body = document.getElementById("timetableBody");
+  const pCount = visiblePeriodCount();
+  const rowH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--row-h")) || 52;
+  const occAll = buildOccupancy();
+
+  // Time column
+  let html = `<div class="time-column">`;
+  for (let p = 0; p < pCount; p++) {
+    const info = PERIODS[p];
+    const cls = ["time-slot-label", info.lunch ? "lunch-sep" : "", info.evening ? "evening-row" : ""].join(" ");
+    html += `
+      <div class="${cls}">
+        <span class="p-code">${info.key === "X" ? "10" : info.key}</span>
+        <span class="p-clock">${info.start}</span>
+      </div>`;
+  }
+  html += `</div>`;
+
+  // Compute blocks per day and overlap layout (lane assignment)
+  const blocksByDay = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+  for (const c of selectedCourses()) {
+    for (const blk of c.blocks) {
+      if (blk.day >= 1 && blk.day <= 5) {
+        blocksByDay[blk.day].push({ course: c, start: blk.start, end: blk.end });
+      }
+    }
+  }
+
+  const hoverCourse = state.hoverCourseId ? courseById(state.hoverCourseId) : null;
+  const hoverAlreadySelected = hoverCourse && selectedIds().includes(hoverCourse.id);
+
+  for (let d = 1; d <= 5; d++) {
+    html += `<div class="day-column" data-day="${d}">`;
+    for (let p = 0; p < pCount; p++) {
+      const info = PERIODS[p];
+      const isSlotSel = state.slotFilter && state.slotFilter.day === d && state.slotFilter.periodIdx === p;
+      const cls = [
+        "grid-cell",
+        info.lunch ? "lunch-sep" : "",
+        info.evening ? "evening-row" : "",
+        isSlotSel ? "slot-selected" : "",
+      ].join(" ");
+      html += `<div class="${cls}" data-day="${d}" data-period="${p}"></div>`;
+    }
+
+    // Assign lanes for overlapping blocks in this day
+    const dayBlocks = blocksByDay[d].sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    // Group connected overlapping clusters
+    const clusters = [];
+    for (const b of dayBlocks) {
+      let placed = false;
+      for (const cl of clusters) {
+        if (cl.some(x => x.start <= b.end && b.start <= x.end)) {
+          cl.push(b);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) clusters.push([b]);
+    }
+
+    for (const cl of clusters) {
+      const lanes = [];
+      for (const b of cl) {
+        let laneIdx = lanes.findIndex(lane => lane.every(x => x.end < b.start || x.start > b.end));
+        if (laneIdx === -1) {
+          laneIdx = lanes.length;
+          lanes.push([]);
+        }
+        lanes[laneIdx].push(b);
+        b._lane = laneIdx;
+      }
+      const totalLanes = lanes.length;
+      for (const b of cl) {
+        const top = b.start * rowH + 2;
+        const height = (b.end - b.start + 1) * rowH - 4;
+        const widthPct = 100 / totalLanes;
+        const leftPct = b._lane * widthPct;
+        const isConflict = totalLanes > 1;
+        const c = b.course;
+        const clsText = c.cls ? ` (${c.cls})` : "";
+        html += `
+          <div class="course-block ${groupClass(c.group)} ${isConflict ? "conflict" : ""}"
+               data-id="${escHtml(c.id)}"
+               style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px);"
+               title="${escHtml(c.name)}｜${escHtml(c.code)}${clsText}｜${escHtml(c.teacher)}｜${escHtml(c.room)}｜${escHtml(c.time)}">
+            <div class="cb-top">
+              <div class="cb-title">${escHtml(c.name)}</div>
+              <button class="cb-remove" data-remove="${escHtml(c.id)}" title="從課表移除">×</button>
+            </div>
+            <div class="cb-meta">${escHtml(c.teacher)}${c.room ? " · " + escHtml(c.room) : ""}</div>
+            ${(b.end - b.start + 1) >= 2 ? `<div class="cb-code">${escHtml(c.code)}${clsText}</div>` : ""}
+            ${isConflict ? `<span class="cb-conflict-tag">衝堂</span>` : ""}
+          </div>`;
+      }
+    }
+
+    // Hover preview ghost
+    if (hoverCourse && !hoverAlreadySelected) {
+      const hConflicts = getConflictsFor(hoverCourse, occAll);
+      for (const blk of hoverCourse.blocks) {
+        if (blk.day !== d) continue;
+        if (blk.start >= pCount) continue;
+        const top = blk.start * rowH + 2;
+        const height = (Math.min(blk.end, pCount - 1) - blk.start + 1) * rowH - 4;
+        html += `
+          <div class="preview-block ${hConflicts.length ? "conflict" : ""}" style="top:${top}px;height:${height}px;">
+            <div class="cb-title">${escHtml(hoverCourse.name)}</div>
+            <div class="cb-meta">${hConflicts.length ? "⚠ 與已選課程衝堂" : "點擊右側加入"}</div>
+          </div>`;
+      }
+    }
+
+    html += `</div>`;
+  }
+
+  body.innerHTML = html;
+
+  // Bind grid cell click (filter courses by slot)
+  body.querySelectorAll(".grid-cell").forEach(cell => {
+    cell.addEventListener("click", () => {
+      const day = Number(cell.dataset.day);
+      const periodIdx = Number(cell.dataset.period);
+      if (state.slotFilter && state.slotFilter.day === day && state.slotFilter.periodIdx === periodIdx) {
+        state.slotFilter = null;
+      } else {
+        state.slotFilter = { day, periodIdx };
+      }
+      renderAll();
+    });
+  });
+
+  // Bind remove buttons on blocks
+  body.querySelectorAll(".cb-remove").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCourse(btn.dataset.remove);
+    });
+  });
+}
+
+function renderCourseList() {
+  const occ = buildOccupancy();
+  const selSet = new Set(selectedIds());
+  const q = state.query.trim().toLowerCase();
+
+  let items = allCourses().filter(c => {
+    if (state.onlySelected && !selSet.has(c.id)) return false;
+    if (state.group !== "ALL" && c.group !== state.group) return false;
+    if (state.prefix !== "ALL" && c.prefix !== state.prefix) return false;
+    if (state.dayFilter && !c.days.includes(state.dayFilter)) return false;
+    if (state.slotFilter) {
+      const hit = c.slots.some(([d, p]) => d === state.slotFilter.day && p === state.slotFilter.periodIdx);
+      if (!hit) return false;
+    }
+    if (q) {
+      const hay = `${c.name} ${c.code} ${c.cls} ${c.teacher} ${c.room} ${c.group} ${c.time}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (state.hideConflict && !selSet.has(c.id)) {
+      if (getConflictsFor(c, occ).length > 0) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("matchCount").textContent = `顯示 ${items.length} 門`;
+
+  const banner = document.getElementById("slotBanner");
+  if (state.slotFilter) {
+    const pInfo = PERIODS[state.slotFilter.periodIdx];
+    document.getElementById("slotBannerText").textContent =
+      `時段篩選：${DAY_NAMES[state.slotFilter.day]} ${pInfo.label}（${pInfo.start}–${pInfo.end}）`;
+    banner.classList.add("show");
+  } else {
+    banner.classList.remove("show");
+  }
+
+  const listEl = document.getElementById("courseList");
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state">沒有符合條件的課程。<br/>試著清除關鍵字、取消「隱藏衝堂」或清除時段篩選。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map(c => {
+    const isSel = selSet.has(c.id);
+    const conflicts = isSel ? [] : getConflictsFor(c, occ);
+    const hasConflict = conflicts.length > 0;
+    const clsBadge = c.cls ? ` 班次 ${c.cls}` : "";
+    const btnCls = isSel ? "add-btn added" : (hasConflict ? "add-btn conflict-add" : "add-btn");
+    const btnText = isSel ? "✓ 已選" : (hasConflict ? "衝堂加入" : "＋ 加入");
+    return `
+      <div class="course-item ${isSel ? "selected" : ""} ${hasConflict ? "has-conflict" : ""}" data-id="${escHtml(c.id)}">
+        <div class="ci-head">
+          <div class="ci-title-wrap">
+            <div class="ci-title">${escHtml(c.name)}</div>
+            <div class="ci-sub">
+              <span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span>
+              <span class="ci-code">${escHtml(c.code)}${escHtml(clsBadge)}</span>
+              ${hasConflict ? `<span class="tag conflict-tag">衝堂：${escHtml(conflicts.map(x => x.name).join("、"))}</span>` : ""}
+            </div>
+          </div>
+          <button class="${btnCls}" data-toggle="${escHtml(c.id)}">${btnText}</button>
+        </div>
+        <div class="ci-details">
+          <span>👤 ${escHtml(c.teacher || "—")}</span>
+          <span>🕒 ${escHtml(c.time)}</span>
+          ${c.room ? `<span>📍 ${escHtml(c.room)}</span>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-toggle]").forEach(btn => {
+    btn.addEventListener("click", () => toggleCourse(btn.dataset.toggle));
+  });
+
+  listEl.querySelectorAll(".course-item").forEach(el => {
+    el.addEventListener("mouseenter", () => {
+      const id = el.dataset.id;
+      if (state.hoverCourseId !== id) {
+        state.hoverCourseId = id;
+        renderTimetable();
+      }
+    });
+    el.addEventListener("mouseleave", () => {
+      if (state.hoverCourseId !== null) {
+        state.hoverCourseId = null;
+        renderTimetable();
+      }
+    });
+  });
+}
+
+function renderSummaryAndStats() {
+  const selected = selectedCourses();
+  document.getElementById("statCourses").textContent = selected.length;
+
+  const wrap = document.getElementById("selectedTableWrap");
+  if (!selected.length) {
+    wrap.innerHTML = `<div style="color:var(--text-muted);font-size:13px;padding:6px 0;">尚未加入任何課程。可從右側搜尋加入，或直接點選上方週一～週五空格找該時段課程。</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table class="selected-table">
+      <thead>
+        <tr>
+          <th>課號</th>
+          <th>課名</th>
+          <th>學群</th>
+          <th>時間</th>
+          <th>授課老師</th>
+          <th>教室</th>
+          <th class="no-print" style="width:52px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${selected.map(c => `
+          <tr>
+            <td style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;">${escHtml(c.code)}${c.cls ? ` (${escHtml(c.cls)})` : ""}</td>
+            <td style="font-weight:600;">${escHtml(c.name)}</td>
+            <td><span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span></td>
+            <td style="white-space:nowrap;">${escHtml(c.time)}</td>
+            <td style="white-space:nowrap;">${escHtml(c.teacher)}</td>
+            <td style="white-space:nowrap;">${escHtml(c.room)}</td>
+            <td class="no-print"><button class="btn danger-ghost" style="padding:2px 7px;font-size:11.5px;" data-unselect="${escHtml(c.id)}">移除</button></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    </table>`;
+
+  wrap.querySelectorAll("[data-unselect]").forEach(btn => {
+    btn.addEventListener("click", () => toggleCourse(btn.dataset.unselect));
+  });
+}
+
+function updateTermUI() {
+  const base = termBaseCourses();
+  const upd = UPDATED_AT ? `・更新 ${UPDATED_AT}` : "";
+  document.getElementById("brandSubtitle").textContent =
+    `資料學程・電機・資訊・數學（${state.term} 共 ${base.length} 門課${upd}）`;
+  const counts = { ALL: base.length, "資料學程": 0, "電機學群": 0, "資訊學群": 0, "數學系及應數所": 0 };
+  for (const c of base) {
+    if (counts[c.group] !== undefined) counts[c.group]++;
+  }
+  const labels = { ALL: "全部", "資料學程": "資料", "電機學群": "電機", "資訊學群": "資訊", "數學系及應數所": "數學" };
+  document.querySelectorAll("#groupChips .chip").forEach(chip => {
+    const g = chip.dataset.group;
+    chip.textContent = `${labels[g]} (${counts[g] ?? 0})`;
+  });
+  document.querySelectorAll(".term-tab").forEach(tab => {
+    tab.classList.toggle("active", tab.dataset.term === state.term);
+  });
+}
+
+function renderAll() {
+  updateTermUI();
+  renderTimetable();
+  renderCourseList();
+  renderSummaryAndStats();
+}
+
+// Wire controls
+document.querySelectorAll(".term-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    if (state.term === tab.dataset.term) return;
+    state.term = tab.dataset.term;
+    state.slotFilter = null;
+    state.hoverCourseId = null;
+    saveState();
+    renderAll();
+    showToast(`已切換至 ${state.term} 學期`);
+  });
+});
+
+document.querySelectorAll("#groupChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    state.group = chip.dataset.group;
+    document.querySelectorAll("#groupChips .chip").forEach(c => c.classList.toggle("active", c === chip));
+    renderCourseList();
+  });
+});
+
+document.getElementById("prefixSelect").addEventListener("change", (e) => {
+  state.prefix = e.target.value;
+  renderCourseList();
+});
+
+document.querySelectorAll("#dayButtons .day-mini").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const d = Number(btn.dataset.day);
+    state.dayFilter = state.dayFilter === d ? null : d;
+    document.querySelectorAll("#dayButtons .day-mini").forEach(b => b.classList.toggle("active", Number(b.dataset.day) === state.dayFilter));
+    renderCourseList();
+  });
+});
+
+const searchInput = document.getElementById("searchInput");
+const btnClearSearch = document.getElementById("btnClearSearch");
+searchInput.addEventListener("input", () => {
+  state.query = searchInput.value;
+  btnClearSearch.classList.toggle("show", state.query.length > 0);
+  renderCourseList();
+});
+btnClearSearch.addEventListener("click", () => {
+  state.query = "";
+  searchInput.value = "";
+  btnClearSearch.classList.remove("show");
+  renderCourseList();
+});
+
+document.getElementById("chkHideConflict").addEventListener("change", (e) => {
+  state.hideConflict = e.target.checked;
+  renderCourseList();
+});
+document.getElementById("chkOnlySelected").addEventListener("change", (e) => {
+  state.onlySelected = e.target.checked;
+  renderCourseList();
+});
+
+document.getElementById("btnClearSlot").addEventListener("click", () => {
+  state.slotFilter = null;
+  renderAll();
+});
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  if (!selectedIds().length) return showToast("目前沒有已選課程");
+  if (!confirm(`確定要清空 ${state.term} 所有已選課程嗎？`)) return;
+  state.selectedByTerm[state.term] = [];
+  saveState();
+  renderAll();
+  showToast(`已清空 ${state.term} 課表`);
+});
+
+document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+// Init
+loadState();
+renderAll();
+</script>
+</body>
+</html>
