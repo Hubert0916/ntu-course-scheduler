@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Crawl NTU classroom timetables (115-1 & 115-2), diff changes, and rebuild index.html."""
+"""Auto-discover NTU semesters (>= 115-1), crawl courses, diff changes, and rebuild index.html."""
 
 import argparse
 import json
@@ -20,10 +20,8 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 BASE_URL = "https://gra206.aca.ntu.edu.tw/classrm/index.php/acarm"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; NTU-Course-Scheduler-Sync/1.0)"}
 
-TERMS = [
-    ("115-1", "1151", ROOT / "courses_1151.json"),
-    ("115-2", "1152", ROOT / "courses_1152.json"),
-]
+# Automatically discover and sync all semesters >= MIN_SEMESTER (e.g. 1151, 1152, 1161, 1162...)
+MIN_SEMESTER = 1151
 
 GROUPS = [
     ("資料學程", ["946"]),
@@ -42,6 +40,14 @@ P_IDX = {p: i for i, p in enumerate(PERIOD_ORDER)}
 TZ_TAIPEI = timezone(timedelta(hours=8))
 
 
+def sem_code_to_label(sem_code: str) -> str:
+    return f"{sem_code[:-1]}-{sem_code[-1]}"
+
+
+def label_to_sem_code(label: str) -> str:
+    return label.replace("-", "")
+
+
 def get_text(url: str, retries: int = 4) -> str:
     last_err = None
     for attempt in range(retries):
@@ -53,6 +59,31 @@ def get_text(url: str, retries: int = 4) -> str:
             last_err = e
             time.sleep(0.6 * (2 ** attempt))
     raise last_err
+
+
+def discover_semesters(min_semester: int = MIN_SEMESTER) -> list:
+    """Parse available semester codes (>= min_semester) from NTU's SYearDDL select."""
+    html = get_text(f"{BASE_URL}/webcr-use-new")
+    m = re.search(r'<select[^>]*name="SYearDDL"[^>]*>(.*?)</select>', html, re.S | re.I)
+    if not m:
+        raise RuntimeError("Could not locate SYearDDL semester dropdown on NTU page.")
+    codes = re.findall(r'value="(\d{4})"', m.group(1))
+    valid = sorted({c for c in codes if int(c) >= min_semester}, key=int)
+    if not valid:
+        raise RuntimeError(f"No semesters >= {min_semester} found in SYearDDL (found: {codes}).")
+    return valid
+
+
+def load_local_terms() -> dict:
+    """Load all existing courses_XXXX.json files in repo root keyed by label (e.g. '115-2')."""
+    result = {}
+    for p in sorted(ROOT.glob("courses_*.json")):
+        m = re.fullmatch(r"courses_(\d{4})\.json", p.name)
+        if not m:
+            continue
+        sem_code = m.group(1)
+        result[sem_code_to_label(sem_code)] = json.loads(p.read_text(encoding="utf-8"))
+    return result
 
 
 def clean_text(s: str) -> str:
@@ -232,14 +263,30 @@ def format_course_label(c: dict) -> str:
     return f"`{c['code']}`{cls_str} **{c['name']}**（{c.get('group', '')}）"
 
 
-def build_diff_markdown(diffs_by_term: dict, counts_by_term: dict, now_str: str) -> str:
+def build_diff_markdown(diffs_by_term: dict, counts_by_term: dict, new_terms: list, now_str: str) -> str:
     lines = [
         f"偵測到臺大教室課表系統資料更新（檢查時間：`{now_str}` 台灣時間）。",
         "",
         "線上排課網頁將在約 1 分鐘內自動同步更新：https://hubert0916.github.io/ntu-course-scheduler/",
         "",
     ]
+
+    if new_terms:
+        lines.append(f"## 🆕 自動擴展新學期：{', '.join(new_terms)}")
+        lines.append("")
+        for t in new_terms:
+            _, new_n = counts_by_term[t]
+            d = diffs_by_term[t]
+            by_g = defaultdict(int)
+            for c in d["added"]:
+                by_g[c["group"]] += 1
+            breakdown = "、".join(f"{g} {by_g[g]}" for g, _ in GROUPS if by_g[g])
+            lines.append(f"- **{t} 學期**：已自動建立 `courses_{label_to_sem_code(t)}.json` 並加入網頁學期選單，共收錄 **{new_n} 門**課程（{breakdown}）。")
+        lines.append("")
+
     for term_label, d in diffs_by_term.items():
+        if term_label in new_terms:
+            continue
         if not (d["added"] or d["removed"] or d["modified"]):
             continue
         old_n, new_n = counts_by_term[term_label]
@@ -263,12 +310,14 @@ def build_diff_markdown(diffs_by_term: dict, counts_by_term: dict, now_str: str)
                 detail = "；".join(f"{lbl}：`{old}` → `{new}`" for lbl, old, new in changes)
                 lines.append(f"- {format_course_label(c)}：{detail}")
             lines.append("")
+
     return "\n".join(lines).strip() + "\n"
 
 
 def rebuild_index_html(courses_by_term: dict, updated_at: str):
     tpl = (SCRIPTS_DIR / "template.html").read_text(encoding="utf-8")
-    data_js = json.dumps(courses_by_term, ensure_ascii=False).replace("</", "<\\/")
+    ordered = dict(sorted(courses_by_term.items(), key=lambda kv: int(label_to_sem_code(kv[0]))))
+    data_js = json.dumps(ordered, ensure_ascii=False).replace("</", "<\\/")
     html = tpl.replace("__COURSES_DATA__", data_js).replace("__UPDATED_AT__", updated_at)
     (ROOT / "index.html").write_text(html, encoding="utf-8")
 
@@ -287,14 +336,15 @@ def main():
     args = parser.parse_args()
 
     now_str = datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M")
+    local_terms = load_local_terms()
 
     if args.rebuild_only:
-        courses_by_term = {}
-        for term_label, _, path in TERMS:
-            courses_by_term[term_label] = json.loads(path.read_text(encoding="utf-8"))
-        rebuild_index_html(courses_by_term, now_str)
-        print(f"Rebuilt index.html (updated_at={now_str})")
+        rebuild_index_html(local_terms, now_str)
+        print(f"Rebuilt index.html with terms {sorted(local_terms.keys())} (updated_at={now_str})")
         return
+
+    discovered_codes = discover_semesters(MIN_SEMESTER)
+    print(f"Discovered NTU semesters (>= {MIN_SEMESTER}): {discovered_codes}", flush=True)
 
     raw_rooms = json.loads(get_text(f"{BASE_URL}/get-classroom-by-building?building=%25"))
     rooms = [item["cr_no"] for item in raw_rooms.get("room_ls", [])]
@@ -302,47 +352,67 @@ def main():
         raise RuntimeError(f"Unexpected room list length: {len(rooms)}; aborting to prevent data corruption.")
     print(f"Fetched {len(rooms)} rooms from NTU.", flush=True)
 
-    new_by_term = {}
+    merged_terms = dict(local_terms)
+    changed_files = {}
     diffs_by_term = {}
     counts_by_term = {}
+    new_terms = []
     any_change = False
 
-    for term_label, sem_code, path in TERMS:
-        old_list = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    for sem_code in discovered_codes:
+        term_label = sem_code_to_label(sem_code)
+        path = ROOT / f"courses_{sem_code}.json"
+        is_new_term = term_label not in local_terms
+        old_list = local_terms.get(term_label, [])
         new_list = crawl_semester(sem_code, rooms)
-        if old_list and len(new_list) < len(old_list) * 0.5:
+
+        if is_new_term:
+            if not new_list:
+                print(f"[{term_label}] New semester listed on NTU, but 0 matching courses published yet; skipping.", flush=True)
+                continue
+            new_terms.append(term_label)
+        elif old_list and len(new_list) < len(old_list) * 0.5:
             raise RuntimeError(
                 f"[{term_label}] Course count dropped abnormally ({len(old_list)} -> {len(new_list)}); aborting."
             )
+
         d = diff_courses(old_list, new_list)
-        new_by_term[term_label] = new_list
         diffs_by_term[term_label] = d
         counts_by_term[term_label] = (len(old_list), len(new_list))
-        if d["added"] or d["removed"] or d["modified"]:
+
+        if is_new_term or d["added"] or d["removed"] or d["modified"]:
             any_change = True
+            merged_terms[term_label] = new_list
+            changed_files[path] = new_list
 
     diff_file = ROOT / "diff_summary.md"
     if diff_file.exists():
         diff_file.unlink()
+    new_terms_flag = ROOT / "new_terms.txt"
+    if new_terms_flag.exists():
+        new_terms_flag.unlink()
 
     if not any_change:
-        msg = f"No course changes detected at {now_str} (115-1: {counts_by_term['115-1'][1]}, 115-2: {counts_by_term['115-2'][1]})."
+        summary_counts = ", ".join(f"{t}: {counts_by_term[t][1]}" for t in counts_by_term)
+        msg = f"No course changes detected at {now_str} ({summary_counts})."
         print(msg)
         write_step_summary(f"### ✅ NTU 課程同步檢查完成\n\n{msg}")
         return
 
-    md = build_diff_markdown(diffs_by_term, counts_by_term, now_str)
+    md = build_diff_markdown(diffs_by_term, counts_by_term, new_terms, now_str)
     print("\n" + md)
     write_step_summary(md)
 
     if args.check_only:
         return
 
-    for term_label, _, path in TERMS:
-        path.write_text(json.dumps(new_by_term[term_label], ensure_ascii=False, indent=2), encoding="utf-8")
-    rebuild_index_html(new_by_term, now_str)
+    for path, course_list in changed_files.items():
+        path.write_text(json.dumps(course_list, ensure_ascii=False, indent=2), encoding="utf-8")
+    rebuild_index_html(merged_terms, now_str)
     diff_file.write_text(md, encoding="utf-8")
-    print("Updated JSON files, index.html, and diff_summary.md.")
+    if new_terms:
+        new_terms_flag.write_text(", ".join(new_terms), encoding="utf-8")
+    print(f"Updated {len(changed_files)} JSON file(s), index.html, and diff_summary.md.")
 
 
 if __name__ == "__main__":

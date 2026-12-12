@@ -34,11 +34,10 @@
 
 ---
 
-## 每日自動同步與擴展新學期
+## 每日自動同步與自動擴展新學期
 
-本專案透過 GitHub Actions（`.github/workflows/sync.yml`）於每天台灣時間早上 08:00 自動重新爬取臺大教室課表系統並與現有資料比對：
+本專案透過 GitHub Actions（`.github/workflows/sync.yml`）於每天台灣時間早上 08:00 自動執行 `scripts/sync.py`：
+- **自動偵測新學期**：每次會先解析臺大教室課表系統的學期選單（`SYearDDL`），自動抓取所有 `>= 115-1` 的學期（未來只要臺大開放 `116-1`、`116-2` 等新學期並排入課程，就會自動建立對應的 `courses_1161.json` 並加入網頁頂部下拉選單，完全無需修改程式碼）。
+- **永久保留歷史學期**：已收錄的舊學期 JSON 會保留在 repo 中，不會隨臺大系統下架而消失。
 - **無變動**：不產生多餘 commit。
-- **有變動**（新增、移除、或時間／教室／授課老師異動）：自動更新 JSON 與 `index.html`（同步部署至 GitHub Pages），並自動建立一則 **GitHub Issue** 列出完整差異報告。
-
-### 如何擴展新學期（例如 116-1）
-只需在 `scripts/sync.py` 的 `TERMS` 清單中新增一筆學期設定（例如 `("116-1", "1161", ROOT / "courses_1161.json")`），執行一次 `python3 scripts/sync.py` 或觸發 GitHub Actions，網頁頂部的學期下拉選單即會自動出現新學期，無需手動修改 HTML。
+- **有變動或新學期上線**：自動更新 JSON 與 `index.html`（同步部署至 GitHub Pages），並自動建立一則 **GitHub Issue** 通知你完整差異報告。

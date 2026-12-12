@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Crawl & Diff NTU Courses (115-1 & 115-2)
+      - name: Auto-discover semesters, crawl & diff NTU courses
         run: python3 scripts/sync.py
 
       - name: Commit, Push & Open Issue if Changed
@@ -35,12 +35,21 @@ jobs:
           fi
 
           DATE_TW=$(TZ="Asia/Taipei" date +"%Y-%m-%d")
+          if [ -f new_terms.txt ]; then
+            NEW_TERMS=$(cat new_terms.txt)
+            COMMIT_MSG="feat: add NTU courses for ${NEW_TERMS} (${DATE_TW})"
+            ISSUE_TITLE="🆕 NTU 新學期上線：${NEW_TERMS} (${DATE_TW})"
+          else
+            COMMIT_MSG="chore: update NTU courses (${DATE_TW})"
+            ISSUE_TITLE="📢 NTU 課程清單變動通知 (${DATE_TW})"
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add courses_*.json index.html
-          git commit -m "chore: update NTU courses (${DATE_TW})"
+          git commit -m "${COMMIT_MSG}"
           git push
 
           gh issue create \
-            --title "📢 NTU 課程清單變動通知 (${DATE_TW})" \
+            --title "${ISSUE_TITLE}" \
             --body-file diff_summary.md
