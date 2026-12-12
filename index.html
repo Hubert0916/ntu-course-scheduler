@@ -748,52 +748,6 @@
   }
   .selected-table tr:last-child td { border-bottom: none; }
 
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.45);
-    backdrop-filter: blur(2px);
-    display: none;
-    place-items: center;
-    z-index: 100;
-    padding: 16px;
-  }
-  .modal-backdrop.open { display: grid; }
-  .modal {
-    background: var(--surface);
-    border-radius: 14px;
-    width: 100%;
-    max-width: 440px;
-    padding: 18px 20px;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-  }
-  .modal h3 { margin: 0 0 12px; font-size: 16px; }
-  .form-grid { display: flex; flex-direction: column; gap: 10px; }
-  .field label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 4px;
-  }
-  .field input, .field select {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 13.5px;
-    outline: none;
-  }
-  .field input:focus, .field select:focus { border-color: var(--accent); }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .modal-actions {
-    margin-top: 16px;
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
   /* Toast */
   .toast {
     position: fixed;
@@ -850,7 +804,6 @@
     <div class="stats-pill">
       <span>已選 <strong id="statCourses">0</strong> 門</span>
     </div>
-    <button class="btn" id="btnAddCustom">＋ 自訂時段</button>
     <button class="btn" id="btnPrint">🖨 列印</button>
     <button class="btn danger-ghost" id="btnClear">清空</button>
   </div>
@@ -865,7 +818,6 @@
           <span class="legend-item"><i class="dot" style="background:var(--g-ee-border)"></i>電機學群</span>
           <span class="legend-item"><i class="dot" style="background:var(--g-cs-border)"></i>資訊學群</span>
           <span class="legend-item"><i class="dot" style="background:var(--g-math-border)"></i>數學系及應數所</span>
-          <span class="legend-item"><i class="dot" style="background:var(--g-custom-border)"></i>自訂</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span class="timetable-hint">💡 點空格找該時段課程・滑鼠移至課程可預覽</span>
@@ -955,53 +907,6 @@
   </aside>
 </main>
 
-<!-- Custom Event Modal -->
-<div class="modal-backdrop" id="customModal">
-  <div class="modal" role="dialog" aria-modal="true">
-    <h3>新增自訂課程 / 活動</h3>
-    <div class="form-grid">
-      <div class="field">
-        <label>名稱 *</label>
-        <input type="text" id="custName" placeholder="例如：Lab Meeting、通識課、英文" />
-      </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr;">
-        <div class="field">
-          <label>課號／備註</label>
-          <input type="text" id="custCode" placeholder="選填" />
-        </div>
-        <div class="field">
-          <label>老師／地點</label>
-          <input type="text" id="custRoom" placeholder="例如：德田 204" />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="field">
-          <label>星期</label>
-          <select id="custDay">
-            <option value="1">週一</option>
-            <option value="2">週二</option>
-            <option value="3">週三</option>
-            <option value="4">週四</option>
-            <option value="5">週五</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>開始節次</label>
-          <select id="custStart"></select>
-        </div>
-        <div class="field">
-          <label>結束節次</label>
-          <select id="custEnd"></select>
-        </div>
-      </div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn" id="btnCancelCustom">取消</button>
-      <button class="btn primary" id="btnSaveCustom">加入課表</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1029,7 +934,6 @@ const STORAGE_KEY = "ntu_1152_scheduler_v1";
 const state = {
   term: "115-2",
   selectedByTerm: { "115-1": [], "115-2": [] },
-  customByTerm: { "115-1": [], "115-2": [] },
   group: "ALL",
   prefix: "ALL",
   dayFilter: null,
@@ -1054,11 +958,6 @@ function loadState() {
       const active = (saved.plan && saved.plans[saved.plan]) ? saved.plans[saved.plan] : saved.plans.A;
       if (Array.isArray(active)) state.selectedByTerm["115-2"] = active;
     }
-    if (saved.customByTerm) {
-      state.customByTerm = { "115-1": [], "115-2": [], ...saved.customByTerm };
-    } else if (Array.isArray(saved.customCourses)) {
-      state.customByTerm["115-2"] = saved.customCourses;
-    }
   } catch (e) { console.warn("Failed to load state", e); }
 }
 
@@ -1067,7 +966,6 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       term: state.term,
       selectedByTerm: state.selectedByTerm,
-      customByTerm: state.customByTerm,
     }));
   } catch (e) { console.warn("Failed to save state", e); }
 }
@@ -1077,7 +975,7 @@ function termBaseCourses() {
 }
 
 function allCourses() {
-  return [...(state.customByTerm[state.term] || []), ...termBaseCourses()];
+  return termBaseCourses();
 }
 
 function courseById(id) {
@@ -1547,70 +1445,6 @@ document.getElementById("btnClear").addEventListener("click", () => {
 });
 
 document.getElementById("btnPrint").addEventListener("click", () => window.print());
-
-// Custom course modal
-const modal = document.getElementById("customModal");
-const custStart = document.getElementById("custStart");
-const custEnd = document.getElementById("custEnd");
-PERIODS.forEach((p, idx) => {
-  const opt = `<option value="${idx}">${p.label}（${p.start}–${p.end}）</option>`;
-  custStart.insertAdjacentHTML("beforeend", opt);
-  custEnd.insertAdjacentHTML("beforeend", opt);
-});
-custStart.value = "1";
-custEnd.value = "3";
-
-document.getElementById("btnAddCustom").addEventListener("click", () => {
-  modal.classList.add("open");
-  document.getElementById("custName").focus();
-});
-document.getElementById("btnCancelCustom").addEventListener("click", () => modal.classList.remove("open"));
-modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-
-document.getElementById("btnSaveCustom").addEventListener("click", () => {
-  const name = document.getElementById("custName").value.trim();
-  if (!name) return showToast("請輸入課程或活動名稱");
-  const code = document.getElementById("custCode").value.trim() || "CUSTOM";
-  const room = document.getElementById("custRoom").value.trim();
-  const day = Number(document.getElementById("custDay").value);
-  let s = Number(custStart.value);
-  let e = Number(custEnd.value);
-  if (e < s) [s, e] = [e, s];
-
-  const slots = [];
-  const periods = [];
-  for (let i = s; i <= e; i++) {
-    slots.push([day, i]);
-    periods.push(PERIODS[i].key);
-  }
-  const dayShort = ["", "一", "二", "三", "四", "五"][day];
-  const timeStr = `(${dayShort}) ${PERIODS[s].start}–${PERIODS[e].end}`;
-  const id = `CUSTOM_${Date.now()}`;
-  const obj = {
-    id,
-    code,
-    cls: "",
-    prefix: "CUSTOM",
-    group: "自訂",
-    name,
-    teacher: "自訂",
-    time: timeStr,
-    room,
-    days: [day],
-    slots,
-    blocks: [{ day, start: s, end: e, periods }],
-  };
-  if (!state.customByTerm[state.term]) state.customByTerm[state.term] = [];
-  state.customByTerm[state.term].unshift(obj);
-  selectedIds().push(id);
-  saveState();
-  modal.classList.remove("open");
-  document.getElementById("custName").value = "";
-  document.getElementById("custCode").value = "";
-  document.getElementById("custRoom").value = "";
-  renderAll();
-  showToast(`已新增自訂時段：${name}`);
-});
 
 // Init
 loadState();
