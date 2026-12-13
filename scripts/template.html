@@ -727,6 +727,8 @@
   .tag.g-cs { background: var(--g-cs-bg); color: var(--g-cs-text); }
   .tag.g-math { background: var(--g-math-bg); color: var(--g-math-text); }
   .tag.g-custom { background: var(--g-custom-bg); color: var(--g-custom-text); }
+  .tag.credit-tag { background: #f3f4f6; color: #374151; }
+  .tag.credit-tag.tbd { background: #fef3c7; color: #92400e; }
   .tag.conflict-tag { background: var(--danger-soft); color: var(--danger); }
 
   .ci-code {
@@ -865,6 +867,7 @@
   <div class="topbar-right">
     <div class="stats-pill">
       <span>已選 <strong id="statCourses">0</strong> 門</span>
+      <span>總學分 <strong id="statCredits">0</strong><span id="statCreditsTbd" style="font-size:11px;color:var(--text-muted);"></span></span>
     </div>
     <button class="btn" id="btnPrint">🖨 列印</button>
     <button class="btn danger-ghost" id="btnClear">清空</button>
@@ -1111,6 +1114,11 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
+function formatCredit(cr) {
+  if (cr === null || cr === undefined) return "待公布";
+  return `${cr} 學分`;
+}
+
 function escHtml(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")
@@ -1222,17 +1230,18 @@ function renderTimetable() {
         const isConflict = totalLanes > 1;
         const c = b.course;
         const clsText = c.cls ? ` (${c.cls})` : "";
+        const crText = c.credits != null ? `${c.credits}學分` : "學分待公布";
         html += `
           <div class="course-block ${groupClass(c.group)} ${isConflict ? "conflict" : ""}"
                data-id="${escHtml(c.id)}"
                style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px);"
-               title="${escHtml(c.name)}｜${escHtml(c.code)}${clsText}｜${escHtml(c.teacher)}｜${escHtml(c.room)}｜${escHtml(c.time)}">
+               title="${escHtml(c.name)}｜${escHtml(c.code)}${clsText}｜${crText}｜${escHtml(c.teacher)}｜${escHtml(c.room)}｜${escHtml(c.time)}">
             <div class="cb-top">
               <div class="cb-title">${escHtml(c.name)}</div>
               <button class="cb-remove" data-remove="${escHtml(c.id)}" title="從課表移除">×</button>
             </div>
             <div class="cb-meta">${escHtml(c.teacher)}${c.room ? " · " + escHtml(c.room) : ""}</div>
-            ${(b.end - b.start + 1) >= 2 ? `<div class="cb-code">${escHtml(c.code)}${clsText}</div>` : ""}
+            ${(b.end - b.start + 1) >= 2 ? `<div class="cb-code">${escHtml(c.code)}${clsText} · ${crText}</div>` : ""}
             ${isConflict ? `<span class="cb-conflict-tag">衝堂</span>` : ""}
           </div>`;
       }
@@ -1331,6 +1340,9 @@ function renderCourseList() {
     const clsBadge = c.cls ? ` 班次 ${c.cls}` : "";
     const btnCls = isSel ? "add-btn added" : (hasConflict ? "add-btn conflict-add" : "add-btn");
     const btnText = isSel ? "✓ 已選" : (hasConflict ? "衝堂加入" : "＋ 加入");
+    const crBadge = c.credits != null
+      ? `<span class="tag credit-tag">${c.credits} 學分</span>`
+      : `<span class="tag credit-tag tbd">學分待公布</span>`;
     return `
       <div class="course-item ${isSel ? "selected" : ""} ${hasConflict ? "has-conflict" : ""}" data-id="${escHtml(c.id)}">
         <div class="ci-head">
@@ -1338,6 +1350,7 @@ function renderCourseList() {
             <div class="ci-title">${escHtml(c.name)}</div>
             <div class="ci-sub">
               <span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span>
+              ${crBadge}
               <span class="ci-code">${escHtml(c.code)}${escHtml(clsBadge)}</span>
               ${hasConflict ? `<span class="tag conflict-tag">衝堂：${escHtml(conflicts.map(x => x.name).join("、"))}</span>` : ""}
             </div>
@@ -1375,7 +1388,13 @@ function renderCourseList() {
 
 function renderSummaryAndStats() {
   const selected = selectedCourses();
+  const totalCredits = selected.reduce((sum, c) => sum + (typeof c.credits === "number" ? c.credits : 0), 0);
+  const tbdCount = selected.filter(c => c.credits == null).length;
+  const creditsDisp = Number.isInteger(totalCredits) ? String(totalCredits) : totalCredits.toFixed(1);
+
   document.getElementById("statCourses").textContent = selected.length;
+  document.getElementById("statCredits").textContent = creditsDisp;
+  document.getElementById("statCreditsTbd").textContent = tbdCount > 0 ? ` (+${tbdCount}門待公布)` : "";
 
   const wrap = document.getElementById("selectedTableWrap");
   if (!selected.length) {
@@ -1390,6 +1409,7 @@ function renderSummaryAndStats() {
           <th>課號</th>
           <th>課名</th>
           <th>學群</th>
+          <th style="text-align:center;">學分</th>
           <th>時間</th>
           <th>授課老師</th>
           <th>教室</th>
@@ -1402,6 +1422,7 @@ function renderSummaryAndStats() {
             <td style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;">${escHtml(c.code)}${c.cls ? ` (${escHtml(c.cls)})` : ""}</td>
             <td style="font-weight:600;">${escHtml(c.name)}</td>
             <td><span class="tag ${groupClass(c.group)}">${escHtml(c.group)}</span></td>
+            <td style="text-align:center;white-space:nowrap;font-weight:600;">${c.credits != null ? escHtml(c.credits) : '<span style="color:var(--text-light);font-weight:500;">待公布</span>'}</td>
             <td style="white-space:nowrap;">${escHtml(c.time)}</td>
             <td style="white-space:nowrap;">${escHtml(c.teacher)}</td>
             <td style="white-space:nowrap;">${escHtml(c.room)}</td>
@@ -1409,6 +1430,13 @@ function renderSummaryAndStats() {
           </tr>
         `).join("")}
       </tbody>
+      <tfoot>
+        <tr style="border-top:1px solid var(--border);background:var(--surface-subtle);font-weight:700;">
+          <td colspan="3">合計（共 ${selected.length} 門）</td>
+          <td style="text-align:center;white-space:nowrap;">${creditsDisp}${tbdCount > 0 ? ` (+${tbdCount})` : ""}</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
     </table>`;
 
   wrap.querySelectorAll("[data-unselect]").forEach(btn => {

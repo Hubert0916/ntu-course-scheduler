@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = Path(__file__).resolve().parent
 BASE_URL = "https://gra206.aca.ntu.edu.tw/classrm/index.php/acarm"
+NOL_SEARCH_URL = "https://nol.ntu.edu.tw/nol/coursesearch/search_result.php"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; NTU-Course-Scheduler-Sync/1.0)"}
 
 # Automatically discover and sync all semesters >= MIN_SEMESTER (e.g. 1151, 1152, 1161, 1162...)
@@ -29,6 +30,7 @@ GROUPS = [
     ("資訊學群", ["902", "922", "944"]),
     ("數學系及應數所", ["221"]),
 ]
+ALL_PREFIXES = [p for _, ps in GROUPS for p in ps]
 PFX_GROUP = {p: g for g, ps in GROUPS for p in ps}
 PFX_RANK = {p: i for i, p in enumerate([p for _, ps in GROUPS for p in ps])}
 DAY_MAP = {"(一)": 1, "(二)": 2, "(三)": 3, "(四)": 4, "(五)": 5}
@@ -230,6 +232,126 @@ def crawl_semester(sem_code: str, rooms: list) -> list:
     return courses
 
 
+def discover_nol_semesters(limit: int = 8) -> list:
+    """Read available historical semesters from NOL select_sem dropdown (newest first)."""
+    try:
+        html = get_text(NOL_SEARCH_URL)
+        m = re.search(r"<SELECT[^>]*select_sem[^>]*>(.*?)</SELECT>", html, re.S | re.I)
+        if m:
+            sems = re.findall(r"value='([^']+)'", m.group(1))
+            if sems:
+                return sems[:limit]
+    except Exception as e:
+        print(f"[NOL] Failed to discover NOL semesters: {e}", flush=True)
+    return ["115-1", "114-2", "114-1", "113-2", "113-1", "112-2", "112-1", "111-2"]
+
+
+def fetch_nol_prefix(sem_label: str, pfx: str) -> dict:
+    """Fetch official credits for a prefix in one NOL semester (handles 150/page pagination & E-taught codes)."""
+    out = {}
+    start = 0
+    page_cnt = 150
+    total = None
+    while True:
+        q = urllib.parse.urlencode({
+            "current_sem": sem_label,
+            "cstype": "5",
+            "csname": pfx,
+            "alltime": "yes",
+            "allmr": "yes",
+            "startrec": str(start),
+            "page_cnt": str(page_cnt),
+        })
+        html = get_text(f"{NOL_SEARCH_URL}?{q}")
+        if total is None:
+            tm = re.search(r"共查詢到.*?<b>\s*(\d+)\s*</b>", html, re.S)
+            total = int(tm.group(1)) if tm else 0
+        if total == 0:
+            break
+        rows = re.findall(r'<tr[^>]*align="center"[^>]*>(.*?)</tr>', html, re.S | re.I)
+        found = 0
+        for row in rows:
+            lm = re.search(r"print_table\.php\?course_id=([^&\"']+)&class=([^&\"']*)", row, re.I)
+            if not lm:
+                continue
+            code = re.sub(r"\s+", " ", urllib.parse.unquote(lm.group(1)).strip())
+            cls = urllib.parse.unquote(lm.group(2)).strip()
+            tds = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S | re.I)
+            cells = [re.sub(r"<[^>]+>", "", td).replace("&nbsp;", " ").strip() for td in tds]
+            credit = None
+            for idx, val in enumerate(cells):
+                if re.fullmatch(r"[0-9A-Z]{3}[\sA-Z][0-9A-Z]{5}", val) and idx >= 1:
+                    cstr = cells[idx - 1]
+                    if re.fullmatch(r"\d+(?:\.\d+)?", cstr):
+                        credit = float(cstr)
+                        if credit.is_integer():
+                            credit = int(credit)
+                        break
+            if credit is not None:
+                out[(code, cls)] = credit
+                out.setdefault((code, None), credit)
+                found += 1
+        start += page_cnt
+        if start >= total or found == 0:
+            break
+    return out
+
+
+def fetch_nol_credits_for_semesters(sem_labels: list) -> dict:
+    """Fetch NOL credit maps for multiple semesters in parallel."""
+    t0 = time.time()
+    nol_data = {s: {} for s in sem_labels}
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        futures = {
+            ex.submit(fetch_nol_prefix, s, p): (s, p)
+            for s in sem_labels
+            for p in ALL_PREFIXES
+        }
+        for fut in as_completed(futures):
+            s, p = futures[fut]
+            try:
+                nol_data[s].update(fut.result())
+            except Exception as e:
+                print(f"[NOL] Warning: failed {s}/{p}: {e}", flush=True)
+    print(f"[NOL] Fetched credits for {len(sem_labels)} semester(s) in {time.time() - t0:.1f}s", flush=True)
+    return nol_data
+
+
+def attach_credits(courses: list, term_label: str, nol_data: dict, fallback_order: list, old_list: list = None):
+    """Attach official NOL credits (exact semester -> historical NOL -> previous local value -> None)."""
+    old_credits = {c["id"]: c.get("credits") for c in (old_list or []) if c.get("credits") is not None}
+    exact_cnt = 0
+    hist_cnt = 0
+    miss_cnt = 0
+    term_map = nol_data.get(term_label, {})
+    for c in courses:
+        code, cls = c["code"], c["cls"]
+        cr = term_map.get((code, cls))
+        if cr is None:
+            cr = term_map.get((code, None))
+        if cr is not None:
+            c["credits"] = cr
+            exact_cnt += 1
+            continue
+        for hs in fallback_order:
+            hmap = nol_data.get(hs, {})
+            cr = hmap.get((code, cls))
+            if cr is None:
+                cr = hmap.get((code, None))
+            if cr is not None:
+                c["credits"] = cr
+                hist_cnt += 1
+                break
+        if cr is None:
+            if c["id"] in old_credits:
+                c["credits"] = old_credits[c["id"]]
+                hist_cnt += 1
+            else:
+                c["credits"] = None
+                miss_cnt += 1
+    print(f"[{term_label}] Credits attached: exact={exact_cnt}, historical={hist_cnt}, tbd={miss_cnt}", flush=True)
+
+
 def diff_courses(old_list: list, new_list: list) -> dict:
     old_map = {c["id"]: c for c in old_list}
     new_map = {c["id"]: c for c in new_list}
@@ -242,6 +364,7 @@ def diff_courses(old_list: list, new_list: list) -> dict:
         ("teacher", "授課老師"),
         ("time", "時間"),
         ("room", "教室"),
+        ("credits", "學分"),
     ]
     modified = []
     for k in sorted(old_map.keys() & new_map.keys()):
@@ -332,6 +455,7 @@ def write_step_summary(msg: str):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--rebuild-only", action="store_true", help="Rebuild index.html from local JSONs without crawling")
+    parser.add_argument("--enrich-credits-only", action="store_true", help="Fetch NOL credits for local JSONs and rebuild index.html")
     parser.add_argument("--check-only", action="store_true", help="Crawl and print diff without modifying files")
     args = parser.parse_args()
 
@@ -343,6 +467,20 @@ def main():
         print(f"Rebuilt index.html with terms {sorted(local_terms.keys())} (updated_at={now_str})")
         return
 
+    if args.enrich_credits_only:
+        nol_sems = discover_nol_semesters(limit=8)
+        all_sems = list(dict.fromkeys(sorted(local_terms.keys(), reverse=True) + nol_sems))
+        nol_data = fetch_nol_credits_for_semesters(all_sems)
+        for term_label, courses in local_terms.items():
+            attach_credits(courses, term_label, nol_data, nol_sems, courses)
+            sem_code = label_to_sem_code(term_label)
+            (ROOT / f"courses_{sem_code}.json").write_text(
+                json.dumps(courses, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        rebuild_index_html(local_terms, now_str)
+        print(f"Enriched credits and rebuilt index.html (updated_at={now_str})")
+        return
+
     discovered_codes = discover_semesters(MIN_SEMESTER)
     print(f"Discovered NTU semesters (>= {MIN_SEMESTER}): {discovered_codes}", flush=True)
 
@@ -351,6 +489,11 @@ def main():
     if len(rooms) < 500:
         raise RuntimeError(f"Unexpected room list length: {len(rooms)}; aborting to prevent data corruption.")
     print(f"Fetched {len(rooms)} rooms from NTU.", flush=True)
+
+    discovered_labels = [sem_code_to_label(c) for c in discovered_codes]
+    nol_hist_sems = discover_nol_semesters(limit=8)
+    nol_query_sems = list(dict.fromkeys(list(reversed(discovered_labels)) + nol_hist_sems))
+    nol_data = fetch_nol_credits_for_semesters(nol_query_sems)
 
     merged_terms = dict(local_terms)
     changed_files = {}
@@ -375,6 +518,8 @@ def main():
             raise RuntimeError(
                 f"[{term_label}] Course count dropped abnormally ({len(old_list)} -> {len(new_list)}); aborting."
             )
+
+        attach_credits(new_list, term_label, nol_data, nol_hist_sems, old_list)
 
         d = diff_courses(old_list, new_list)
         diffs_by_term[term_label] = d
